@@ -1,4 +1,4 @@
-import { cast } from "../shapes";
+import { castAndDelete } from "../shapes";
 import { getOC } from "../oclib";
 import { GCWithScope } from "../register";
 
@@ -7,8 +7,14 @@ import type { ProjectionCamera } from "./ProjectionCamera";
 import type { TopoDS_Shape } from "replicad-opencascadejs";
 
 const getEdges = (shape: TopoDS_Shape) => {
-  if (shape.IsNull()) return [];
-  return cast(shape).edges;
+  if (shape.IsNull()) {
+    shape.delete();
+    return [];
+  }
+  const compound = castAndDelete(shape);
+  const edges = compound.edges;
+  compound.delete();
+  return edges;
 };
 
 export function makeProjectedEdges(
@@ -28,7 +34,7 @@ export function makeProjectedEdges(
   hiddenLineRemoval.Update();
   hiddenLineRemoval.Hide();
 
-  const hlrShapes = new oc.HLRBRep_HLRToShape(hiddenLineRemoval);
+  const hlrShapes = r(new oc.HLRBRep_HLRToShape(hiddenLineRemoval));
 
   const visible = [
     ...getEdges(hlrShapes.VCompound()),

@@ -107,9 +107,23 @@ const makeVec = (vector: Point = [0, 0, 0]): gp_Vec => {
     if (vector.length === 3) return new oc.gp_Vec(...vector);
     else if (vector.length === 2) return new oc.gp_Vec(...vector, 0);
   } else if (vector instanceof Vector) {
-    return new oc.gp_Vec(vector.wrapped.XYZ());
-  } else if (vector.XYZ) return new oc.gp_Vec(vector.XYZ());
+    return new oc.gp_Vec(vector.x, vector.y, vector.z);
+  } else if (vector.XYZ) {
+    // XYZ() returns a copy, which is ours to delete.
+    const xyz = vector.XYZ();
+    const vec = new oc.gp_Vec(xyz);
+    xyz.delete();
+    return vec;
+  }
   return new oc.gp_Vec(0, 0, 0);
+};
+
+// Wraps the result of a gp_Vec operation, which nothing else holds, and
+// deletes it: the Vector keeps its own copy.
+const vectorFrom = (result: gp_Vec): Vector => {
+  const vector = new Vector(result);
+  result.delete();
+  return vector;
 };
 
 export class Vector extends WrappingObj<gp_Vec> {
@@ -142,7 +156,7 @@ export class Vector extends WrappingObj<gp_Vec> {
   }
 
   cross(v: Vector): Vector {
-    return new Vector(this.wrapped.Crossed(v.wrapped));
+    return vectorFrom(this.wrapped.Crossed(v.wrapped));
   }
 
   dot(v: Vector): number {
@@ -150,19 +164,19 @@ export class Vector extends WrappingObj<gp_Vec> {
   }
 
   sub(v: Vector): Vector {
-    return new Vector(this.wrapped.Subtracted(v.wrapped));
+    return vectorFrom(this.wrapped.Subtracted(v.wrapped));
   }
 
   add(v: Vector): Vector {
-    return new Vector(this.wrapped.Added(v.wrapped));
+    return vectorFrom(this.wrapped.Added(v.wrapped));
   }
 
   multiply(scale: number): Vector {
-    return new Vector(this.wrapped.Multiplied(scale));
+    return vectorFrom(this.wrapped.Multiplied(scale));
   }
 
   normalized(): Vector {
-    return new Vector(this.wrapped.Normalized());
+    return vectorFrom(this.wrapped.Normalized());
   }
 
   normalize(): Vector {
@@ -197,11 +211,11 @@ export class Vector extends WrappingObj<gp_Vec> {
   }
 
   toPnt(): gp_Pnt {
-    return new this.oc.gp_Pnt(this.wrapped.XYZ());
+    return new this.oc.gp_Pnt(this.x, this.y, this.z);
   }
 
   toDir(): gp_Dir {
-    return new this.oc.gp_Dir(this.wrapped.XYZ());
+    return new this.oc.gp_Dir(this.x, this.y, this.z);
   }
 
   rotate(
@@ -361,19 +375,18 @@ export class Transformation extends WrappingObj<gp_Trsf> {
   }
 
   coordSystemChange(fromSystem: CoordSystem, toSystem: CoordSystem): this {
-    const r = GCWithScope();
-    const fromAx = r(
+    const fromAx =
       fromSystem === "reference"
         ? new this.oc.gp_Ax3()
-        : makeAx3(fromSystem.origin, fromSystem.zDir, fromSystem.xDir)
-    );
+        : makeAx3(fromSystem.origin, fromSystem.zDir, fromSystem.xDir);
 
-    const toAx = r(
+    const toAx =
       toSystem === "reference"
         ? new this.oc.gp_Ax3()
-        : makeAx3(toSystem.origin, toSystem.zDir, toSystem.xDir)
-    );
+        : makeAx3(toSystem.origin, toSystem.zDir, toSystem.xDir);
     this.wrapped.SetTransformation(fromAx, toAx);
+    fromAx.delete();
+    toAx.delete();
     return this;
   }
 
@@ -450,6 +463,7 @@ export class Plane {
 
   delete(): void {
     this.localToGlobal.delete();
+    this.globalToLocal.delete();
     this.xDir.delete();
     this.yDir.delete();
     this.zDir.delete();
@@ -513,11 +527,6 @@ export class Plane {
   }
 
   _calcTransforms(): void {
-    const globalCoordSystem = new this.oc.gp_Ax3();
-    const localCoordSystem = makeAx3(this.origin, this.zDir, this.xDir);
-
-    const forwardT = new this.oc.gp_Trsf();
-    forwardT.SetTransformation(globalCoordSystem, localCoordSystem);
     this.globalToLocal = new Transformation();
     this.globalToLocal.coordSystemChange("reference", {
       origin: this.origin,

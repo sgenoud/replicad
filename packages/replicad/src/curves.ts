@@ -36,7 +36,7 @@ export function curvesAsEdgesOnPlane(curves: Curve2D[], plane: Plane) {
 
   const edges = curves.map((curve) => {
     const curve3d = oc.GeomLib.To3d(ax, curve.wrapped);
-    return new Edge(new oc.BRepBuilderAPI_MakeEdge(curve3d).Edge());
+    return new Edge(r(new oc.BRepBuilderAPI_MakeEdge(curve3d)).Edge());
   });
 
   gc();
@@ -101,7 +101,7 @@ export const translationTransform2d = (
   const oc = getOC();
   const [r, gc] = localGC();
 
-  const rotation = new oc.gp_Trsf2d();
+  const rotation = r(new oc.gp_Trsf2d());
   rotation.SetTranslation(r(vec(translation)));
 
   const transform = new oc.gp_GTrsf2d(rotation);
@@ -117,7 +117,7 @@ export const mirrorTransform2d = (
   const oc = getOC();
   const [r, gc] = localGC();
 
-  const rotation = new oc.gp_Trsf2d();
+  const rotation = r(new oc.gp_Trsf2d());
   if (mode === "center") {
     rotation.SetMirror(r(pnt(centerOrDirection)));
   } else {
@@ -136,7 +136,7 @@ export const rotateTransform2d = (
   const oc = getOC();
   const [r, gc] = localGC();
 
-  const rotation = new oc.gp_Trsf2d();
+  const rotation = r(new oc.gp_Trsf2d());
   rotation.SetRotation(r(pnt(center)), angle);
 
   const transform = new oc.gp_GTrsf2d(rotation);
@@ -151,7 +151,7 @@ export const scaleTransform2d = (
   const oc = getOC();
   const [r, gc] = localGC();
 
-  const scaling = new oc.gp_Trsf2d();
+  const scaling = r(new oc.gp_Trsf2d());
   scaling.SetScale(r(pnt(center)), scaleFactor);
 
   const transform = new oc.gp_GTrsf2d(scaling);

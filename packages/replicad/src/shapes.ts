@@ -182,7 +182,7 @@ export type {
 };
 
 export function deserializeShape(data: string): AnyShape {
-  return cast(deserializeTopoShape(data));
+  return castAndDelete(deserializeTopoShape(data));
 }
 
 export class Shape<Type extends TopoDS_Shape> extends WrappingObj<Type> {
@@ -235,7 +235,7 @@ export class Shape<Type extends TopoDS_Shape> extends WrappingObj<Type> {
       piece: TopoDS_Solid | TopoDS_Compound | null
     ): Solid | Compound | null => {
       if (!piece) return null;
-      const resultShape = cast(piece);
+      const resultShape = castAndDelete(piece);
       if (resultShape instanceof Solid || resultShape instanceof Compound) {
         return resultShape;
       }
@@ -276,7 +276,7 @@ export class Shape<Type extends TopoDS_Shape> extends WrappingObj<Type> {
       false
     );
     shapeUpgrader.Build();
-    const newShape = cast(shapeUpgrader.Shape());
+    const newShape = castAndDelete(shapeUpgrader.Shape());
     shapeUpgrader.delete();
 
     if (this.constructor !== newShape.constructor)
@@ -298,7 +298,7 @@ export class Shape<Type extends TopoDS_Shape> extends WrappingObj<Type> {
       typeof vectorOrxDist === "number"
         ? [vectorOrxDist, yDist, zDist]
         : vectorOrxDist;
-    const newShape = cast(translate(this.wrapped, translation));
+    const newShape = castAndDelete(translate(this.wrapped, translation));
     this.delete();
 
     if (this.constructor !== newShape.constructor)
@@ -345,7 +345,9 @@ export class Shape<Type extends TopoDS_Shape> extends WrappingObj<Type> {
     position: Point = [0, 0, 0],
     direction: Direction = [0, 0, 1]
   ): this {
-    const newShape = cast(rotate(this.wrapped, angle, position, direction));
+    const newShape = castAndDelete(
+      rotate(this.wrapped, angle, position, direction)
+    );
     this.delete();
     if (this.constructor !== newShape.constructor)
       throw new Error("unexpected types mismatch");
@@ -360,7 +362,7 @@ export class Shape<Type extends TopoDS_Shape> extends WrappingObj<Type> {
    * @category Shape Transformations
    */
   mirror(inputPlane?: Plane | PlaneName | Point, origin?: Point): this {
-    const newShape = cast(mirror(this.wrapped, inputPlane, origin));
+    const newShape = castAndDelete(mirror(this.wrapped, inputPlane, origin));
     this.delete();
 
     if (this.constructor !== newShape.constructor)
@@ -376,7 +378,7 @@ export class Shape<Type extends TopoDS_Shape> extends WrappingObj<Type> {
    * @category Shape Transformations
    */
   scale(scale: number, center: Point = [0, 0, 0]): this {
-    const newShape = cast(scaleShape(this.wrapped, center, scale));
+    const newShape = castAndDelete(scaleShape(this.wrapped, center, scale));
     this.delete();
 
     if (this.constructor !== newShape.constructor)
@@ -577,7 +579,7 @@ export abstract class _1DShape<Type extends TopoDS_Shape> extends Shape<Type> {
 
   flipOrientation(): Type {
     const flipped = this.wrapped.Reversed();
-    return cast(flipped) as unknown as Type;
+    return castAndDelete(flipped) as unknown as Type;
   }
 }
 
@@ -609,7 +611,7 @@ export class Wire extends _1DShape<TopoDS_Wire> {
     );
     offsetter.Perform(offset, 0);
 
-    const newShape = cast(offsetter.Shape());
+    const newShape = castAndDelete(offsetter.Shape());
     offsetter.delete();
     this.delete();
     if (!(newShape instanceof Wire))
@@ -634,7 +636,7 @@ export class Face extends Shape<TopoDS_Face> {
 
   flipOrientation(): Face {
     const flipped = this.wrapped.Reversed();
-    return cast(flipped) as Face;
+    return castAndDelete(flipped) as Face;
   }
 
   get geomType(): SurfaceType {
@@ -705,7 +707,9 @@ export class _3DShape<Type extends TopoDS_Shape>
    * @category Shape Modifications
    */
   fuse(other: Shape3D, options: BooleanOperationOptions = {}): Shape3D {
-    const newShape = cast(fuseShapes(this.wrapped, other.wrapped, options));
+    const newShape = castAndDelete(
+      fuseShapes(this.wrapped, other.wrapped, options)
+    );
     if (!isShape3D(newShape)) throw new Error("Could not fuse as a 3d shape");
     return newShape;
   }
@@ -719,7 +723,9 @@ export class _3DShape<Type extends TopoDS_Shape>
    * @category Shape Modifications
    */
   cut(tool: Shape3D, options: BooleanOperationOptions = {}): Shape3D {
-    const newShape = cast(cutShape(this.wrapped, tool.wrapped, options));
+    const newShape = castAndDelete(
+      cutShape(this.wrapped, tool.wrapped, options)
+    );
     if (!isShape3D(newShape)) throw new Error("Could not cut as a 3d shape");
     return newShape;
   }
@@ -736,7 +742,9 @@ export class _3DShape<Type extends TopoDS_Shape>
     tool: AnyShape,
     options?: Pick<BooleanOperationOptions, "simplify">
   ): Shape3D {
-    const newShape = cast(intersectShapes(this.wrapped, tool.wrapped, options));
+    const newShape = castAndDelete(
+      intersectShapes(this.wrapped, tool.wrapped, options)
+    );
     if (!isShape3D(newShape))
       throw new Error("Could not intersect as a 3d shape");
     return newShape;
@@ -756,7 +764,7 @@ export class _3DShape<Type extends TopoDS_Shape>
     const result = cutShapeWithPlane(this.wrapped, plane, offset, keep);
     if (!result) return null;
 
-    const newShape = cast(result);
+    const newShape = castAndDelete(result);
     if (!(newShape instanceof Solid) && !(newShape instanceof Compound)) {
       newShape.delete();
       throw new Error("Could not cut plane as a solid shape");
@@ -853,7 +861,7 @@ export class _3DShape<Type extends TopoDS_Shape>
     }
 
     const filteredFaces = filter.find(this);
-    const newShape = cast(
+    const newShape = castAndDelete(
       shellShape(this.wrapped, {
         faces: filteredFaces,
         thickness,
@@ -899,7 +907,7 @@ export class _3DShape<Type extends TopoDS_Shape>
       isFilletRadius,
       (edge) => new Edge(edge)
     );
-    const newShape = cast(filletShape(this.wrapped, selectedEdges));
+    const newShape = castAndDelete(filletShape(this.wrapped, selectedEdges));
     if (!isShape3D(newShape)) throw new Error("Could not fillet as a 3d shape");
     return newShape;
   }
@@ -959,7 +967,7 @@ export class _3DShape<Type extends TopoDS_Shape>
             };
       }
     );
-    const newShape = cast(chamferShape(this.wrapped, chamfers));
+    const newShape = castAndDelete(chamferShape(this.wrapped, chamfers));
 
     if (!isShape3D(newShape))
       throw new Error("Could not chamfer as a 3d shape");
@@ -988,7 +996,7 @@ export class _3DShape<Type extends TopoDS_Shape>
     neutralPlane: Plane | PlaneName = "XY"
   ): Shape3D {
     const faces = faceFinder(new FaceFinder(), this).find(this);
-    const newShape = cast(
+    const newShape = castAndDelete(
       draftShape(this.wrapped, { faces, angle, neutralPlane })
     );
     if (!isShape3D(newShape)) throw new Error("Could not draft as a 3d shape");
@@ -1025,3 +1033,19 @@ export const cast = makeCaster<AnyShape>({
   solidCompound: CompSolid,
   compound: Compound,
 });
+
+/**
+ * Casts a shape handle that nothing else uses, such as the result of a
+ * builder's `Shape()`, and deletes that handle.
+ *
+ * `cast` wraps a copy of the handle it is given. The bindings free a plain
+ * (not reference counted) object only when it is deleted, so a handle that is
+ * dropped keeps its whole shape in memory for as long as the page lives.
+ */
+export function castAndDelete(shape: TopoDS_Shape): AnyShape {
+  try {
+    return cast(shape);
+  } finally {
+    shape.delete();
+  }
+}

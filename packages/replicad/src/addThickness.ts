@@ -1,7 +1,7 @@
 import { getOC } from "./oclib";
 import {
   Solid,
-  cast,
+  castAndDelete,
   downcast,
   Face,
   Shape3D,
@@ -29,7 +29,9 @@ export const basicFaceExtrusion = (face: Face, extrusionVec: Vector): Solid => {
     false,
     true
   );
-  const solid = new Solid(downcast(solidBuilder.Shape()));
+  const shape = solidBuilder.Shape();
+  const solid = new Solid(downcast(shape));
+  shape.delete();
   solidBuilder.delete();
   return solid;
 };
@@ -50,7 +52,7 @@ export const revolution = (
     false
   );
 
-  const shape = cast(revolBuilder.Shape());
+  const shape = castAndDelete(revolBuilder.Shape());
   ax.delete();
   revolBuilder.delete();
 
@@ -128,12 +130,12 @@ function genericSweep(
   if (!shellMode) {
     sweepBuilder.MakeSolid();
   }
-  const shape = cast(sweepBuilder.Shape());
+  const shape = castAndDelete(sweepBuilder.Shape());
   if (!isShape3D(shape)) throw new Error("Could not sweep to a 3d shape");
 
   if (shellMode) {
-    const startWire = cast(sweepBuilder.FirstShape());
-    const endWire = cast(sweepBuilder.LastShape());
+    const startWire = castAndDelete(sweepBuilder.FirstShape());
+    const endWire = castAndDelete(sweepBuilder.LastShape());
     if (!isWire(startWire))
       throw new Error("Could not sweep with one start wire");
     if (!isWire(endWire)) throw new Error("Could not sweep with one end wire");
@@ -311,7 +313,7 @@ export const loft = (
   }
 
   loftBuilder.Build();
-  const shape = cast(loftBuilder.Shape());
+  const shape = castAndDelete(loftBuilder.Shape());
   gc();
 
   if (!isShape3D(shape)) throw new Error("Could not loft to a 3d shape");

@@ -5,8 +5,7 @@ import {
   Wire,
   Solid,
   Vertex,
-  cast,
-  downcast,
+  castAndDelete,
   Shape3D,
   isShape3D,
   Shell,
@@ -31,9 +30,12 @@ import {
 
 export const makeLine = (v1: Point, v2: Point): Edge => {
   const oc = getOC();
-  return new Edge(
-    new oc.BRepBuilderAPI_MakeEdge(asPnt(v1), asPnt(v2)).Edge()
+  const [r, gc] = localGC();
+  const edge = new Edge(
+    r(new oc.BRepBuilderAPI_MakeEdge(r(asPnt(v1)), r(asPnt(v2)))).Edge()
   );
+  gc();
+  return edge;
 };
 
 export const makeCircle = (
@@ -131,14 +133,15 @@ export const makeHelix = (
 
 export const makeThreePointArc = (v1: Point, v2: Point, v3: Point): Edge => {
   const oc = getOC();
-  const circleGeom = new oc.GC_MakeArcOfCircle(
-    asPnt(v1),
-    asPnt(v2),
-    asPnt(v3)
-  ).Value();
+  const [r, gc] = localGC();
+  const arcMaker = r(
+    new oc.GC_MakeArcOfCircle(r(asPnt(v1)), r(asPnt(v2)), r(asPnt(v3)))
+  );
 
-  const curve = circleGeom;
-  return new Edge(new oc.BRepBuilderAPI_MakeEdge(curve).Edge());
+  const curve = r(arcMaker.Value());
+  const edge = new Edge(r(new oc.BRepBuilderAPI_MakeEdge(curve)).Edge());
+  gc();
+  return edge;
 };
 
 export const makeEllipseArc = (
@@ -225,21 +228,24 @@ export const makeBSplineApproximation = function makeBSplineApproximation(
   const splineGeom = r(splineBuilder.Curve());
 
   const curve = r(splineGeom);
-  const edge = new Edge(new oc.BRepBuilderAPI_MakeEdge(curve).Edge());
+  const edge = new Edge(r(new oc.BRepBuilderAPI_MakeEdge(curve)).Edge());
   gc();
   return edge;
 };
 
 export const makeBezierCurve = (points: Point[]): Edge => {
   const oc = getOC();
-  const arrayOfPoints = new oc.NCollection_Array1_gp_Pnt(1, points.length);
+  const [r, gc] = localGC();
+  const arrayOfPoints = r(new oc.NCollection_Array1_gp_Pnt(1, points.length));
   points.forEach((p, i) => {
-    arrayOfPoints.SetValue(i + 1, asPnt(p));
+    arrayOfPoints.SetValue(i + 1, r(asPnt(p)));
   });
   const bezCurve = new oc.Geom_BezierCurve(arrayOfPoints);
 
   const curve = bezCurve;
-  return new Edge(new oc.BRepBuilderAPI_MakeEdge(curve).Edge());
+  const edge = new Edge(r(new oc.BRepBuilderAPI_MakeEdge(curve)).Edge());
+  gc();
+  return edge;
 };
 
 export const makeTangentArc = (
@@ -363,7 +369,7 @@ export const makeNonPlanarFace = (wire: Wire): Face => {
   });
 
   faceBuilder.Build();
-  const newFace = cast(faceBuilder.Shape());
+  const newFace = castAndDelete(faceBuilder.Shape());
 
   gc();
 
@@ -470,7 +476,7 @@ export const makeEllipsoid = (
       baseSurface.SetPole(u, v, newPoint);
     }
   }
-  const shell = cast(
+  const shell = castAndDelete(
     r(new oc.BRepBuilderAPI_MakeShell(baseSurface.UReversed(), false)).Shell()
   ) as Shell;
 
@@ -484,9 +490,13 @@ export const makeEllipsoid = (
  */
 export const makeBox = (corner1: Point, corner2: Point): Solid => {
   const oc = getOC();
-  const boxMaker = new oc.BRepPrimAPI_MakeBox(asPnt(corner1), asPnt(corner2));
+  const from = asPnt(corner1);
+  const to = asPnt(corner2);
+  const boxMaker = new oc.BRepPrimAPI_MakeBox(from, to);
   const box = new Solid(boxMaker.Solid());
   boxMaker.delete();
+  from.delete();
+  to.delete();
   return box;
 };
 
@@ -497,6 +507,7 @@ export const makeVertex = (point: Point): Vertex => {
   const vertexMaker = new oc.BRepBuilderAPI_MakeVertex(pnt);
   const vertex = vertexMaker.Vertex();
   vertexMaker.delete();
+  pnt.delete();
 
   return new Vertex(vertex);
 };
@@ -519,7 +530,7 @@ export const makeOffset = (
     false
   );
 
-  const newShape = cast(downcast(offsetBuilder.Shape()));
+  const newShape = castAndDelete(offsetBuilder.Shape());
   offsetBuilder.delete();
 
   if (!isShape3D(newShape)) throw new Error("Could not offset to a 3d shape");
@@ -536,8 +547,9 @@ export const compoundShapes = (shapeArray: AnyShape[]): AnyShape => {
     builder.Add(compound, s.wrapped);
     s.delete();
   });
+  builder.delete();
 
-  const newShape = cast(compound);
+  const newShape = castAndDelete(compound);
   return newShape;
 };
 
@@ -557,7 +569,7 @@ function _weld(facesOrShells: Array<Face | Shell>): AnyShape {
 
   shellBuilder.Perform();
 
-  return cast(downcast(shellBuilder.SewedShape()));
+  return castAndDelete(shellBuilder.SewedShape());
 }
 
 /** Welds faces and shells into a single shell.
@@ -590,7 +602,9 @@ export function makeSolid(facesOrShells: Array<Face | Shell>): Solid {
   const r = GCWithScope();
   const oc = getOC();
   const shell = _weld(facesOrShells);
-  const solid = cast(r(new oc.ShapeFix_Solid()).SolidFromShell(shell.wrapped));
+  const solid = castAndDelete(
+    r(new oc.ShapeFix_Solid()).SolidFromShell(shell.wrapped)
+  );
 
   if (!(solid instanceof Solid))
     throw new Error("Could not make a solid of faces and shells");
