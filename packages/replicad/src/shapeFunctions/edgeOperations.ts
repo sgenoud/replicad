@@ -6,7 +6,7 @@ import type {
 
 import { DEG2RAD } from "../constants.js";
 import { getOC } from "../oclib.js";
-import { GCWithScope, type Deletable } from "../register.js";
+import type { Deletable } from "../register.js";
 import { unwrapShape, type ShapeInput } from "./shapeInput.js";
 import { iterTopo } from "./topology.js";
 
@@ -74,7 +74,11 @@ export function* selectEdgeRadii<R, EdgeType extends Deletable>(
 
   if (isRadius(radiusConfig)) {
     for (const edge of iterTopo(shape, "edge")) {
-      yield { edge, radius: radiusConfig };
+      try {
+        yield { edge, radius: radiusConfig };
+      } finally {
+        edge.delete();
+      }
     }
     return;
   }
@@ -120,27 +124,30 @@ export function filletShape(
   edges: Iterable<FilletEdgeConfig>
 ): TopoDS_Shape {
   const oc = getOC();
-  const r = GCWithScope();
-  const builder = r(
-    new oc.BRepFilletAPI_MakeFillet(
-      unwrapShape(shapeInput),
-      oc.ChFi3d_FilletShape.ChFi3d_Rational
-    )
+  const builder = new oc.BRepFilletAPI_MakeFillet(
+    unwrapShape(shapeInput),
+    oc.ChFi3d_FilletShape.ChFi3d_Rational
   );
 
-  let edgeCount = 0;
-  for (const { radius, edge: edgeInput } of edges) {
-    const edge = unwrapShape(edgeInput);
-    if (typeof radius === "number") {
-      builder.Add(radius, edge);
-    } else {
-      builder.Add(radius[0], radius[1], edge);
+  try {
+    let edgeCount = 0;
+    for (const { radius, edge: edgeInput } of edges) {
+      const edge = unwrapShape(edgeInput);
+      if (typeof radius === "number") {
+        builder.Add(radius, edge);
+      } else {
+        builder.Add(radius[0], radius[1], edge);
+      }
+      edgeCount += 1;
     }
-    edgeCount += 1;
-  }
 
-  if (!edgeCount) throw new Error("Could not fillet, no edge was selected");
-  return builder.Shape();
+    if (!edgeCount) throw new Error("Could not fillet, no edge was selected");
+    return builder.Shape();
+  } finally {
+    // Like the boolean builders: the builder holds all of the operation's
+    // intermediate data, which the garbage collector does not see.
+    builder.delete();
+  }
 }
 
 export function chamferShape(
@@ -148,32 +155,35 @@ export function chamferShape(
   edges: Iterable<ChamferEdgeConfig>
 ): TopoDS_Shape {
   const oc = getOC();
-  const r = GCWithScope();
-  const builder = r(new oc.BRepFilletAPI_MakeChamfer(unwrapShape(shapeInput)));
+  const builder = new oc.BRepFilletAPI_MakeChamfer(unwrapShape(shapeInput));
 
-  let edgeCount = 0;
-  for (const config of edges) {
-    const edge = unwrapShape(config.edge);
-    if ("radius" in config) {
-      builder.Add(config.radius, edge);
-    } else if ("distances" in config) {
-      builder.Add(
-        config.distances[0] ?? 1,
-        config.distances[1] ?? 1,
-        edge,
-        unwrapShape(config.face)
-      );
-    } else {
-      builder.AddDA(
-        config.distance,
-        config.angle * DEG2RAD,
-        edge,
-        unwrapShape(config.face)
-      );
+  try {
+    let edgeCount = 0;
+    for (const config of edges) {
+      const edge = unwrapShape(config.edge);
+      if ("radius" in config) {
+        builder.Add(config.radius, edge);
+      } else if ("distances" in config) {
+        builder.Add(
+          config.distances[0] ?? 1,
+          config.distances[1] ?? 1,
+          edge,
+          unwrapShape(config.face)
+        );
+      } else {
+        builder.AddDA(
+          config.distance,
+          config.angle * DEG2RAD,
+          edge,
+          unwrapShape(config.face)
+        );
+      }
+      edgeCount += 1;
     }
-    edgeCount += 1;
-  }
 
-  if (!edgeCount) throw new Error("Could not chamfer, no edge was selected");
-  return builder.Shape();
+    if (!edgeCount) throw new Error("Could not chamfer, no edge was selected");
+    return builder.Shape();
+  } finally {
+    builder.delete();
+  }
 }

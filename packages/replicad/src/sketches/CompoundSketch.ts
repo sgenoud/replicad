@@ -18,7 +18,7 @@ import {
   LoftConfig,
 } from "../addThickness.js";
 import { ExtrudeUntilOptions, SketchInterface } from "./lib.js";
-import { cast, Face, Shape3D, Shell, Wire } from "../shapes.js";
+import { castAndDelete, Face, Shape3D, Shell, Wire } from "../shapes.js";
 import { getOC } from "../oclib.js";
 
 const guessFaceFromWires = (wires: Wire[]): Face => {
@@ -47,7 +47,7 @@ const guessFaceFromWires = (wires: Wire[]): Face => {
   });
 
   faceBuilder.Build();
-  const newFace = cast(faceBuilder.Shape());
+  const newFace = castAndDelete(faceBuilder.Shape());
 
   faceBuilder.delete();
 

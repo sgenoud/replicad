@@ -21,7 +21,7 @@ import {
   approximateAsSvgCompatibleCurve,
 } from "../lib2d";
 import { assembleWire } from "../shapeHelpers";
-import { AnyShape, cast, Face } from "../shapes";
+import { AnyShape, castAndDelete, Face } from "../shapes";
 import Sketch from "../sketches/Sketch";
 
 import { getOC } from "../oclib.js";
@@ -242,7 +242,7 @@ export default class Blueprint implements DrawingInterface {
     } else {
       maker.PerformThruAll();
     }
-    return cast(maker.Shape());
+    return castAndDelete(maker.Shape());
   }
 
   toSVGPathD() {

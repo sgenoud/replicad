@@ -112,18 +112,24 @@ export function* iterTopo<Entity extends TopoEntity>(
 ): IterableIterator<TopologyMap[Entity]> {
   const oc = getOC();
   const explorer = new oc.TopExp_Explorer(shape, asTopo(topo), asTopo("shape"));
+  // Current() returns a new handle on every call. Only this function holds
+  // them (what it yields is a separate, downcast copy), and a handle that is
+  // never deleted keeps its sub-shape in memory.
+  const seen: TopoDS_Shape[] = [];
   try {
-    const seen: TopoDS_Shape[] = [];
     while (explorer.More()) {
       const item = explorer.Current();
       const isDuplicate = seen.some((s) => s.IsSame(item));
-      if (!isDuplicate) {
+      if (isDuplicate) {
+        item.delete();
+      } else {
         seen.push(item);
         yield downcastTo(item, topo);
       }
       explorer.Next();
     }
   } finally {
+    seen.forEach((s) => s.delete());
     explorer.delete();
   }
 }
