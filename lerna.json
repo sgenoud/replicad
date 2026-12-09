@@ -1,6 +1,6 @@
 {
   "npmClient": "npm",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "packages": ["packages/*"],
   "$schema": "node_modules/lerna/schemas/lerna-schema.json"
 }
