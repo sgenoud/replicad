@@ -68,18 +68,37 @@ const configureGlue = (
   }
 };
 
-/** Builds a raw shape by fusing two shapes. */
-export function fuseShapes(
+/**
+ * Runs a Boolean operation once. The two-shape constructors of
+ * `BRepAlgoAPI_Fuse`, `BRepAlgoAPI_Cut` and `BRepAlgoAPI_Common` already
+ * perform the operation, so calling `Build()` after them computed it a second
+ * time (and set the glue only for that second run). The builder is made empty
+ * instead, given its argument and tool, and built once.
+ */
+function buildBooleanOnce(
+  builder: {
+    SetArguments(shapes: any): void;
+    SetTools(shapes: any): void;
+    SetGlue(value: any): void;
+    Build(): void;
+    SimplifyResult(unifyEdges: boolean, unifyFaces: boolean, angularTolerance: number): void;
+    Shape(): TopoDS_Shape;
+    delete(): void;
+  },
   leftInput: ShapeInput,
   rightInput: ShapeInput,
-  { optimisation = "none", simplify = true }: BooleanOperationOptions = {}
+  optimisation: BooleanOperationOptions["optimisation"],
+  simplify: boolean
 ): TopoDS_Shape {
   const oc = getOC();
-  const builder = new oc.BRepAlgoAPI_Fuse(
-    unwrapShape(leftInput),
-    unwrapShape(rightInput)
-  );
+  const args = new oc.NCollection_List_TopoDS_Shape();
+  const tools = new oc.NCollection_List_TopoDS_Shape();
   try {
+    // Append hands back a handle on the shape it stored, which must be freed
+    args.Append(unwrapShape(leftInput)).delete();
+    tools.Append(unwrapShape(rightInput)).delete();
+    builder.SetArguments(args);
+    builder.SetTools(tools);
     configureGlue(builder, optimisation);
     builder.Build();
     if (simplify) builder.SimplifyResult(true, true, 1e-3);
@@ -88,8 +107,26 @@ export function fuseShapes(
     // The builder holds all of the operation's intermediate data. Garbage
     // collection doesn't see the WebAssembly heap filling up, so the builder is
     // freed as soon as its result is taken.
+    args.delete();
+    tools.delete();
     builder.delete();
   }
+}
+
+/** Builds a raw shape by fusing two shapes. */
+export function fuseShapes(
+  leftInput: ShapeInput,
+  rightInput: ShapeInput,
+  { optimisation = "none", simplify = true }: BooleanOperationOptions = {}
+): TopoDS_Shape {
+  const oc = getOC();
+  return buildBooleanOnce(
+    new oc.BRepAlgoAPI_Fuse(),
+    leftInput,
+    rightInput,
+    optimisation,
+    simplify
+  );
 }
 
 /** Builds a raw shape by cutting a tool shape from another shape. */
@@ -99,18 +136,13 @@ export function cutShape(
   { optimisation = "none", simplify = true }: BooleanOperationOptions = {}
 ): TopoDS_Shape {
   const oc = getOC();
-  const builder = new oc.BRepAlgoAPI_Cut(
-    unwrapShape(shapeInput),
-    unwrapShape(toolInput)
+  return buildBooleanOnce(
+    new oc.BRepAlgoAPI_Cut(),
+    shapeInput,
+    toolInput,
+    optimisation,
+    simplify
   );
-  try {
-    configureGlue(builder, optimisation);
-    builder.Build();
-    if (simplify) builder.SimplifyResult(true, true, 1e-3);
-    return builder.Shape();
-  } finally {
-    builder.delete();
-  }
 }
 
 /** Builds a raw shape containing the intersection of two shapes. */
@@ -120,17 +152,13 @@ export function intersectShapes(
   { simplify = true }: Pick<BooleanOperationOptions, "simplify"> = {}
 ): TopoDS_Shape {
   const oc = getOC();
-  const builder = new oc.BRepAlgoAPI_Common(
-    unwrapShape(leftInput),
-    unwrapShape(rightInput)
+  return buildBooleanOnce(
+    new oc.BRepAlgoAPI_Common(),
+    leftInput,
+    rightInput,
+    "none",
+    simplify
   );
-  try {
-    builder.Build();
-    if (simplify) builder.SimplifyResult(true, true, 1e-3);
-    return builder.Shape();
-  } finally {
-    builder.delete();
-  }
 }
 
 const signedDistanceToPlane = (point: SimplePoint, plane: Plane): number =>
