@@ -2,7 +2,12 @@ import { afterEach, expect, test } from "vitest";
 import type { TopoDS_Shape } from "replicad-opencascadejs";
 import {
   deserializeShape,
+  draw,
+  drawFaceOutline,
+  drawPointsInterpolation,
   drawRectangle,
+  drawSingleCircle,
+  drawSingleEllipse,
   Face,
   getOC,
   makeBezierCurve,
@@ -286,6 +291,14 @@ test("measuring a distance frees the tool that measures it", () => {
   b.delete();
 });
 
+const wavyDrawing = () =>
+  draw([0, 5])
+    .lineTo([20, 5])
+    .smoothSplineTo([35, -25], { endTangent: [0, -1] })
+    .smoothSplineTo([20, -75], { endTangent: [0, -1] })
+    .lineTo([0, -75])
+    .close();
+
 test.each<[string, string[], () => void]>([
   [
     "splitting with a plane",
@@ -343,6 +356,45 @@ test.each<[string, string[], () => void]>([
       weldShellsAndFaces(faces).delete();
       makeSolid(faces).delete();
     },
+  ],
+  [
+    "the outline of a face",
+    ["BRepAdaptor_Curve2d"],
+    () => drawFaceOutline(rawBox().faces[0]),
+  ],
+  [
+    "an interpolated drawing",
+    ["NCollection_Array1_gp_Pnt2d", "Geom2dAPI_PointsToBSpline", "gp_Pnt2d"],
+    () =>
+      drawPointsInterpolation([
+        [0, 0],
+        [3, 4],
+        [6, 1],
+      ]),
+  ],
+  [
+    "offsetting curves",
+    [
+      "Geom2dConvert_ApproxCurve",
+      "gp_Circ2d",
+      "Geom2d_Circle",
+      "Geom2d_OffsetCurve",
+    ],
+    () => wavyDrawing().offset(1).offset(0.5),
+  ],
+  [
+    "measuring from a curve",
+    ["Geom2dAPI_ExtremaCurveCurve", "Geom2dAPI_ProjectPointOnCurve"],
+    () => {
+      const [line, spline] = wavyDrawing().blueprint.curves;
+      line.distanceFrom(spline);
+      expect(() => spline.parameter([100, 100])).toThrow();
+    },
+  ],
+  [
+    "cutting a drawing",
+    ["Geom2dAPI_ProjectPointOnCurve", "Geom2dAdaptor_Curve"],
+    () => drawSingleEllipse(8, 3).cut(drawSingleCircle(4)),
   ],
 ])("%s frees what it builds", (_, classNames, run) => {
   const tracked = classNames.map(

@@ -6,7 +6,7 @@ import {
 import { CurveType, findCurveType } from "../definitionMaps";
 import precisionRound from "../utils/precisionRound";
 import { getOC } from "../oclib.js";
-import { GCWithScope, localGC, WrappingObj } from "../register.js";
+import { localGC, WrappingObj } from "../register.js";
 import zip from "../utils/zip.js";
 
 import { BoundingBox2d } from "./BoundingBox2d.js";
@@ -100,10 +100,10 @@ export class Curve2D extends WrappingObj<Geom2d_Curve> {
 
   private distanceFromPoint(point: Point2D): number {
     const oc = getOC();
-    const r = GCWithScope();
-
-    const projector = r(
-      new oc.Geom2dAPI_ProjectPointOnCurve(r(pnt(point)), this.wrapped)
+    const ocPoint = pnt(point);
+    const projector = new oc.Geom2dAPI_ProjectPointOnCurve(
+      ocPoint,
+      this.wrapped
     );
 
     let curveToPoint = Infinity;
@@ -112,6 +112,9 @@ export class Curve2D extends WrappingObj<Geom2d_Curve> {
       curveToPoint = projector.LowerDistance();
     } catch (e) {
       curveToPoint = Infinity;
+    } finally {
+      projector.delete();
+      ocPoint.delete();
     }
 
     return Math.min(
@@ -123,24 +126,23 @@ export class Curve2D extends WrappingObj<Geom2d_Curve> {
 
   private distanceFromCurve(curve: Curve2D): number {
     const oc = getOC();
-    const r = GCWithScope();
 
     let curveDistance = Infinity;
-    const projector = r(
-      new oc.Geom2dAPI_ExtremaCurveCurve(
-        this.wrapped,
-        curve.wrapped,
-        this.firstParameter,
-        this.lastParameter,
-        curve.firstParameter,
-        curve.lastParameter
-      )
+    const projector = new oc.Geom2dAPI_ExtremaCurveCurve(
+      this.wrapped,
+      curve.wrapped,
+      this.firstParameter,
+      this.lastParameter,
+      curve.firstParameter,
+      curve.lastParameter
     );
 
     try {
       curveDistance = projector.LowerDistance();
     } catch (e) {
       curveDistance = Infinity;
+    } finally {
+      projector.delete();
     }
 
     // We need to take the shorter distance between the curves and the extremities
@@ -167,7 +169,7 @@ export class Curve2D extends WrappingObj<Geom2d_Curve> {
 
   parameter(point: Point2D, precision = 1e-9): number {
     const oc = getOC();
-    const r = GCWithScope();
+    const [r, gc] = localGC();
 
     let lowerDistance;
     let lowerDistanceParameter;
@@ -185,6 +187,8 @@ export class Curve2D extends WrappingObj<Geom2d_Curve> {
         return this.lastParameter;
 
       throw new Error("Failed to find parameter");
+    } finally {
+      gc();
     }
 
     if (lowerDistance > precision) {
@@ -224,7 +228,6 @@ export class Curve2D extends WrappingObj<Geom2d_Curve> {
 
   splitAt(points: Point2D[] | number[], precision = 1e-9): Curve2D[] {
     const oc = getOC();
-    const r = GCWithScope();
 
     let parameters = points.map((point: Point2D | number) => {
       if (isPoint2D(point)) return this.parameter(point, precision);
@@ -256,43 +259,49 @@ export class Curve2D extends WrappingObj<Geom2d_Curve> {
       parameters = parameters.slice(0, -1);
     if (!parameters.length) return [this];
 
-    return zip([
-      [firstParam, ...parameters],
-      [...parameters, lastParam],
-    ]).map(([first, last]) => {
-      try {
-        if (this.geomType === "BEZIER_CURVE") {
-          const curveCopy = new oc.Geom2d_BezierCurve(
-            r(this.adaptor()).Bezier().Poles()
-          );
-          curveCopy.Segment(first, last);
-          return new Curve2D(curveCopy);
-        }
-        if (this.geomType === "BSPLINE_CURVE") {
-          const adapted = r(this.adaptor()).BSpline();
+    const [r, gc] = localGC();
 
-          const curveCopy = new oc.Geom2d_BSplineCurve(
-            adapted.Poles(),
-            adapted.Knots(),
-            adapted.Multiplicities(),
-            adapted.Degree(),
-            adapted.IsPeriodic()
-          );
-          curveCopy.Segment(first, last, precision);
-          return new Curve2D(curveCopy);
-        }
+    try {
+      return zip([
+        [firstParam, ...parameters],
+        [...parameters, lastParam],
+      ]).map(([first, last]) => {
+        try {
+          if (this.geomType === "BEZIER_CURVE") {
+            const curveCopy = new oc.Geom2d_BezierCurve(
+              r(r(r(this.adaptor()).Bezier()).Poles())
+            );
+            curveCopy.Segment(first, last);
+            return new Curve2D(curveCopy);
+          }
+          if (this.geomType === "BSPLINE_CURVE") {
+            const adapted = r(r(this.adaptor()).BSpline());
 
-        const trimmed = new oc.Geom2d_TrimmedCurve(
-          this.wrapped,
-          first,
-          last,
-          true,
-          true
-        );
-        return new Curve2D(trimmed);
-      } catch (e) {
-        throw new Error("Failed to split the curve");
-      }
-    });
+            const curveCopy = new oc.Geom2d_BSplineCurve(
+              r(adapted.Poles()),
+              r(adapted.Knots()),
+              r(adapted.Multiplicities()),
+              adapted.Degree(),
+              adapted.IsPeriodic()
+            );
+            curveCopy.Segment(first, last, precision);
+            return new Curve2D(curveCopy);
+          }
+
+          const trimmed = new oc.Geom2d_TrimmedCurve(
+            this.wrapped,
+            first,
+            last,
+            true,
+            true
+          );
+          return new Curve2D(trimmed);
+        } catch (e) {
+          throw new Error("Failed to split the curve");
+        }
+      });
+    } finally {
+      gc();
+    }
   }
 }

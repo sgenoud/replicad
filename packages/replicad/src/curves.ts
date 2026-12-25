@@ -1,6 +1,6 @@
 import { gp_GTrsf2d, Geom_Surface } from "replicad-opencascadejs";
 
-import { GCWithScope, localGC, WrappingObj } from "./register";
+import { localGC, WrappingObj } from "./register";
 import type { Deletable } from "./register";
 import { getOC } from "./oclib.js";
 import { findCurveType } from "./definitionMaps";
@@ -235,23 +235,27 @@ export function curvesAsEdgesOnFace(
 
 export function edgeToCurve(e: Edge, face: Face): Curve2D {
   const oc = getOC();
-  const r = GCWithScope();
+  const [r, gc] = localGC();
 
-  const adaptor = r(new oc.BRepAdaptor_Curve2d(e.wrapped, face.wrapped));
+  try {
+    const adaptor = r(new oc.BRepAdaptor_Curve2d(e.wrapped, face.wrapped));
 
-  const trimmed = new oc.Geom2d_TrimmedCurve(
-    adaptor.Curve(),
-    adaptor.FirstParameter(),
-    adaptor.LastParameter(),
-    true,
-    true
-  );
+    const trimmed = new oc.Geom2d_TrimmedCurve(
+      r(adaptor.Curve()),
+      adaptor.FirstParameter(),
+      adaptor.LastParameter(),
+      true,
+      true
+    );
 
-  if (e.orientation === "backward") {
-    trimmed.Reverse();
+    if (e.orientation === "backward") {
+      trimmed.Reverse();
+    }
+
+    return new Curve2D(trimmed);
+  } finally {
+    gc();
   }
-
-  return new Curve2D(trimmed);
 }
 
 const poles3dTo2d = (poles: any, register: <T extends Deletable>(value: T) => T) => {
@@ -308,97 +312,103 @@ const orientCurveLikeEdge = (curve: Curve2D, edge: Edge): Curve2D => {
 
 export function edgeToCurveOnPlane(e: Edge): Curve2D {
   const oc = getOC();
-  const r = GCWithScope();
+  const [r, gc] = localGC();
 
-  const adaptor = r(new oc.BRepAdaptor_Curve(e.wrapped));
-  const curveType = findCurveType(adaptor.GetType());
-  const firstParameter = adaptor.FirstParameter();
-  const lastParameter = adaptor.LastParameter();
+  try {
+    const adaptor = r(new oc.BRepAdaptor_Curve(e.wrapped));
+    const curveType = findCurveType(adaptor.GetType());
+    const firstParameter = adaptor.FirstParameter();
+    const lastParameter = adaptor.LastParameter();
 
-  const wrapAndTrim = (curve: any) =>
-    orientCurveLikeEdge(
-      new Curve2D(
-        new oc.Geom2d_TrimmedCurve(
-          curve,
-          firstParameter,
-          lastParameter,
-          true,
-          true
+    const wrapAndTrim = (curve: any) =>
+      orientCurveLikeEdge(
+        new Curve2D(
+          new oc.Geom2d_TrimmedCurve(
+            r(curve),
+            firstParameter,
+            lastParameter,
+            true,
+            true
+          )
+        ),
+        e
+      );
+
+    if (curveType === "LINE") {
+      const start = point3dTo2d(r(adaptor.Value(firstParameter)));
+      const end = point3dTo2d(r(adaptor.Value(lastParameter)));
+      return orientCurveLikeEdge(make2dSegmentCurve(start, end), e);
+    }
+
+    if (curveType === "CIRCLE") {
+      const circle = r(adaptor.Circle());
+      const curveCopy = new oc.Geom2d_Circle(
+        r(
+          new oc.gp_Circ2d(axis3dTo2d(r(circle.Position()), r), circle.Radius())
         )
-      ),
-      e
-    );
+      );
 
-  if (curveType === "LINE") {
-    const start = point3dTo2d(r(adaptor.Value(firstParameter)));
-    const end = point3dTo2d(r(adaptor.Value(lastParameter)));
-    return orientCurveLikeEdge(make2dSegmentCurve(start, end), e);
-  }
+      return wrapAndTrim(curveCopy);
+    }
 
-  if (curveType === "CIRCLE") {
-    const circle = adaptor.Circle();
-    const curveCopy = new oc.Geom2d_Circle(
-      r(new oc.gp_Circ2d(axis3dTo2d(r(circle.Position()), r), circle.Radius()))
-    );
-
-    return wrapAndTrim(curveCopy);
-  }
-
-  if (curveType === "ELLIPSE") {
-    const ellipse = adaptor.Ellipse();
-    const curveCopy = new oc.Geom2d_Ellipse(
-      r(
-        new oc.gp_Elips2d(
-          axis3dTo2d(r(ellipse.Position()), r),
-          ellipse.MajorRadius(),
-          ellipse.MinorRadius()
+    if (curveType === "ELLIPSE") {
+      const ellipse = r(adaptor.Ellipse());
+      const curveCopy = new oc.Geom2d_Ellipse(
+        r(
+          new oc.gp_Elips2d(
+            axis3dTo2d(r(ellipse.Position()), r),
+            ellipse.MajorRadius(),
+            ellipse.MinorRadius()
+          )
         )
-      )
-    );
+      );
 
-    return wrapAndTrim(curveCopy);
+      return wrapAndTrim(curveCopy);
+    }
+
+    if (curveType === "BEZIER_CURVE") {
+      const bezier = r(adaptor.Bezier());
+      const poles = poles3dTo2d(r(bezier.Poles()), r);
+      const curveCopy = bezier.IsRational()
+        ? new oc.Geom2d_BezierCurve(poles, r(bezier.Weights()))
+        : new oc.Geom2d_BezierCurve(poles);
+      curveCopy.Segment(firstParameter, lastParameter);
+
+      return orientCurveLikeEdge(
+        new Curve2D(curveCopy),
+        e
+      );
+    }
+
+    if (curveType === "BSPLINE_CURVE") {
+      const bspline = r(adaptor.BSpline());
+      const poles = poles3dTo2d(r(bspline.Poles()), r);
+      const curveCopy = bspline.IsRational()
+        ? new oc.Geom2d_BSplineCurve(
+            poles,
+            r(bspline.Weights()),
+            r(bspline.Knots()),
+            r(bspline.Multiplicities()),
+            bspline.Degree(),
+            bspline.IsPeriodic()
+          )
+        : new oc.Geom2d_BSplineCurve(
+            poles,
+            r(bspline.Knots()),
+            r(bspline.Multiplicities()),
+            bspline.Degree(),
+            bspline.IsPeriodic()
+          );
+      curveCopy.Segment(firstParameter, lastParameter, 1e-9);
+
+      return orientCurveLikeEdge(
+        new Curve2D(curveCopy),
+        e
+      );
+    }
+
+    throw new Error(`Unsupported projected curve type: ${curveType}`);
+  } finally {
+    gc();
   }
-
-  if (curveType === "BEZIER_CURVE") {
-    const bezier = adaptor.Bezier();
-    const poles = poles3dTo2d(r(bezier.Poles()), r);
-    const curveCopy = bezier.IsRational()
-      ? new oc.Geom2d_BezierCurve(poles, bezier.Weights())
-      : new oc.Geom2d_BezierCurve(poles);
-    curveCopy.Segment(firstParameter, lastParameter);
-
-    return orientCurveLikeEdge(
-      new Curve2D(curveCopy),
-      e
-    );
-  }
-
-  if (curveType === "BSPLINE_CURVE") {
-    const bspline = adaptor.BSpline();
-    const poles = poles3dTo2d(r(bspline.Poles()), r);
-    const curveCopy = bspline.IsRational()
-      ? new oc.Geom2d_BSplineCurve(
-          poles,
-          bspline.Weights(),
-          bspline.Knots(),
-          bspline.Multiplicities(),
-          bspline.Degree(),
-          bspline.IsPeriodic()
-        )
-      : new oc.Geom2d_BSplineCurve(
-          poles,
-          bspline.Knots(),
-          bspline.Multiplicities(),
-          bspline.Degree(),
-          bspline.IsPeriodic()
-        );
-    curveCopy.Segment(firstParameter, lastParameter, 1e-9);
-
-    return orientCurveLikeEdge(
-      new Curve2D(curveCopy),
-      e
-    );
-  }
-
-  throw new Error(`Unsupported projected curve type: ${curveType}`);
 }
