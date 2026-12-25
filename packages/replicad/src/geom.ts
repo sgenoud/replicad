@@ -1,4 +1,4 @@
-import { WrappingObj, GCWithScope } from "./register.js";
+import { WrappingObj, localGC } from "./register.js";
 import { DEG2RAD, RAD2DEG } from "./constants.js";
 import { getOC } from "./oclib.js";
 
@@ -335,27 +335,31 @@ export class Transformation extends WrappingObj<gp_Trsf> {
     inputPlane: Plane | PlaneName | Point = "YZ",
     inputOrigin?: Point
   ): this {
-    const r = GCWithScope();
+    const [r, gc] = localGC();
 
-    let origin: Point;
-    let direction: Point;
+    try {
+      let origin: Point;
+      let direction: Point;
 
-    if (typeof inputPlane === "string") {
-      const plane = r(createNamedPlane(inputPlane, inputOrigin));
-      origin = plane.origin;
-      direction = plane.zDir;
-    } else if (inputPlane instanceof Plane) {
-      origin = inputOrigin || inputPlane.origin;
-      direction = inputPlane.zDir;
-    } else {
-      origin = inputOrigin || [0, 0, 0];
-      direction = inputPlane;
+      if (typeof inputPlane === "string") {
+        const plane = r(createNamedPlane(inputPlane, inputOrigin));
+        origin = plane.origin;
+        direction = plane.zDir;
+      } else if (inputPlane instanceof Plane) {
+        origin = inputOrigin || inputPlane.origin;
+        direction = inputPlane.zDir;
+      } else {
+        origin = inputOrigin || [0, 0, 0];
+        direction = inputPlane;
+      }
+
+      const mirrorAxis = r(makeAx2(origin, direction));
+      this.wrapped.SetMirror(mirrorAxis);
+
+      return this;
+    } finally {
+      gc();
     }
-
-    const mirrorAxis = r(makeAx2(origin, direction));
-    this.wrapped.SetMirror(mirrorAxis);
-
-    return this;
   }
 
   scale(center: Point, scale: number): this {

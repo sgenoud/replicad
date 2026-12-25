@@ -11,10 +11,13 @@ import {
   makeEllipsoid,
   makeLine,
   makeThreePointArc,
+  makeSolid,
   measureDistanceBetween,
+  measureShapeVolumeProperties,
   Plane,
   Solid,
   Vector,
+  weldShellsAndFaces,
 } from "../src/index";
 
 // The bindings free a plain OpenCascade object only when it is deleted. A
@@ -281,4 +284,125 @@ test("measuring a distance frees the tool that measures it", () => {
 
   a.delete();
   b.delete();
+});
+
+test.each<[string, string[], () => void]>([
+  [
+    "splitting with a plane",
+    [
+      "gp_Pln",
+      "BRepBuilderAPI_MakeFace",
+      "NCollection_List_TopoDS_Shape",
+      "BRepAlgoAPI_Splitter",
+      "Bnd_Box",
+    ],
+    () => {
+      const { positive, negative } = rawBox().split("XY", 10);
+      positive?.delete();
+      negative?.delete();
+    },
+  ],
+  [
+    "cutting with a plane",
+    [
+      "gp_Pln",
+      "BRepBuilderAPI_MakeFace",
+      "BRepPrimAPI_MakeHalfSpace",
+      "BRepAlgoAPI_Cut",
+    ],
+    () => rawBox().cutPlane("XY", 10)?.delete(),
+  ],
+  [
+    "a shell",
+    ["NCollection_List_TopoDS_Shape", "BRepOffsetAPI_MakeThickSolid"],
+    () =>
+      rawBox()
+        .shell(1, (f) => f.inPlane("XY", 30))
+        .delete(),
+  ],
+  ["a mirror", ["gp_Ax2"], () => rawBox().mirror("YZ").delete()],
+  [
+    "an ellipsoid",
+    [
+      "gp_Sphere",
+      "Geom_SphericalSurface",
+      "gp_GTrsf",
+      "gp_Ax1",
+      "gp_Pnt",
+      "BRepBuilderAPI_MakeShell",
+      "BRepBuilderAPI_Sewing",
+      "ShapeFix_Solid",
+    ],
+    () => makeEllipsoid(20, 6, 6).delete(),
+  ],
+  [
+    "welding and making a solid",
+    ["BRepBuilderAPI_Sewing", "ShapeFix_Solid"],
+    () => {
+      const { faces } = rawBox();
+      weldShellsAndFaces(faces).delete();
+      makeSolid(faces).delete();
+    },
+  ],
+])("%s frees what it builds", (_, classNames, run) => {
+  const tracked = classNames.map(
+    (name) => [name, trackConstructor(name)] as const
+  );
+
+  run();
+
+  for (const [name, made] of tracked) {
+    expect(made.length, `${name} built`).toBeGreaterThan(0);
+    expect(
+      made.filter((handle) => !handle.isDeleted()),
+      `${name} kept`
+    ).toHaveLength(0);
+  }
+});
+
+test("the triangulation of a face deletes the nodes it reads", () => {
+  const box = rawBox();
+  const [face] = box.faces;
+
+  expect(face.triangulation()).toBeNull();
+
+  getOC().ReplicadMeshExtractor.mesh(box.wrapped, 0.1, 0.1);
+  const tracked = [
+    trackMethod("Poly_Triangulation", "Node"),
+    trackMethod("Poly_Triangulation", "Normal"),
+    trackMethod("Poly_Triangulation", "Triangle"),
+  ];
+  expect(face.triangulation()?.trianglesIndexes).toHaveLength(6);
+
+  const made = tracked.flat();
+  expect(made.length).toBeGreaterThan(0);
+  expect(made.filter((handle) => !handle.isDeleted())).toHaveLength(0);
+
+  face.delete();
+  box.delete();
+});
+
+test("the center of mass deletes the point it reads", () => {
+  const box = rawBox();
+  const properties = measureShapeVolumeProperties(box);
+  const points = trackMethod("GProp_GProps", "CentreOfMass");
+
+  expect(properties.centerOfMass[2]).toBeCloseTo(15);
+
+  expect(points).toHaveLength(1);
+  expect(points[0].isDeleted()).toBe(true);
+
+  properties.delete();
+  box.delete();
+});
+
+test("a plane that misses the shape frees its builders too", () => {
+  const builders = trackConstructor("BRepAlgoAPI_Splitter");
+
+  const { positive, negative } = rawBox().split("XY", 100);
+
+  expect(positive).toBeNull();
+  negative?.delete();
+  expect(builders).toHaveLength(1);
+  expect(builders[0].isDeleted()).toBe(true);
 });

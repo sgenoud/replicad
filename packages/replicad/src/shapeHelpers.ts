@@ -20,7 +20,7 @@ import {
   makeAx1,
 } from "./geom";
 import { getOC } from "./oclib.js";
-import { GCWithScope, localGC, WrappingObj } from "./register.js";
+import { localGC, WrappingObj } from "./register.js";
 import zip from "./utils/zip";
 import {
   GeomAPI_PointsToBSpline,
@@ -417,32 +417,39 @@ export const makeSphere = (radius: number): Solid => {
 class EllpsoidTransform extends WrappingObj<gp_GTrsf> {
   constructor(x: number, y: number, z: number) {
     const oc = getOC();
-    const r = GCWithScope();
+    const [r, gc] = localGC();
 
     const xyRatio = Math.sqrt((x * y) / z);
     const xzRatio = x / xyRatio;
     const yzRatio = y / xyRatio;
 
     const transform = new oc.gp_GTrsf();
-    transform.SetAffinity(makeAx1([0, 0, 0], [0, 1, 0]), xzRatio);
-    const xy = r(new oc.gp_GTrsf());
-    xy.SetAffinity(makeAx1([0, 0, 0], [0, 0, 1]), xyRatio);
-    const yz = r(new oc.gp_GTrsf());
-    yz.SetAffinity(makeAx1([0, 0, 0], [1, 0, 0]), yzRatio);
+    try {
+      transform.SetAffinity(r(makeAx1([0, 0, 0], [0, 1, 0])), xzRatio);
+      const xy = r(new oc.gp_GTrsf());
+      xy.SetAffinity(r(makeAx1([0, 0, 0], [0, 0, 1])), xyRatio);
+      const yz = r(new oc.gp_GTrsf());
+      yz.SetAffinity(r(makeAx1([0, 0, 0], [1, 0, 0])), yzRatio);
 
-    transform.Multiply(xy);
-    transform.Multiply(yz);
+      transform.Multiply(xy);
+      transform.Multiply(yz);
+    } finally {
+      gc();
+    }
 
     super(transform);
   }
 
   applyToPoint(p: gp_Pnt): gp_Pnt {
     const oc = getOC();
-    const r = GCWithScope();
+    const coords = p.XYZ();
 
-    const coords = r(p.XYZ());
-    this.wrapped.Transforms(coords);
-    return new oc.gp_Pnt(coords);
+    try {
+      this.wrapped.Transforms(coords);
+      return new oc.gp_Pnt(coords);
+    } finally {
+      coords.delete();
+    }
   }
 }
 
@@ -457,30 +464,35 @@ export const makeEllipsoid = (
   cLength: number
 ): Solid => {
   const oc = getOC();
-  const r = GCWithScope();
+  const [r, gc] = localGC();
 
-  const sphere = r(new oc.gp_Sphere());
-  sphere.SetRadius(1);
+  try {
+    const sphere = r(new oc.gp_Sphere());
+    sphere.SetRadius(1);
 
-  const sphericalSurface = r(new oc.Geom_SphericalSurface(sphere));
+    const sphericalSurface = r(new oc.Geom_SphericalSurface(sphere));
 
-  const baseSurface = oc.GeomConvert.SurfaceToBSplineSurface(
-    sphericalSurface.UReversed()
-  );
+    const baseSurface = r(
+      oc.GeomConvert.SurfaceToBSplineSurface(r(sphericalSurface.UReversed()))
+    );
 
-  const transform = new EllpsoidTransform(aLength, bLength, cLength);
+    const transform = r(new EllpsoidTransform(aLength, bLength, cLength));
 
-  for (let u = 1; u <= baseSurface.NbUPoles(); u++) {
-    for (let v = 1; v <= baseSurface.NbVPoles(); v++) {
-      const newPoint = transform.applyToPoint(baseSurface.Pole(u, v));
-      baseSurface.SetPole(u, v, newPoint);
+    for (let u = 1; u <= baseSurface.NbUPoles(); u++) {
+      for (let v = 1; v <= baseSurface.NbVPoles(); v++) {
+        const newPoint = r(transform.applyToPoint(r(baseSurface.Pole(u, v))));
+        baseSurface.SetPole(u, v, newPoint);
+      }
     }
-  }
-  const shell = castAndDelete(
-    r(new oc.BRepBuilderAPI_MakeShell(baseSurface.UReversed(), false)).Shell()
-  ) as Shell;
+    const shellMaker = r(
+      new oc.BRepBuilderAPI_MakeShell(r(baseSurface.UReversed()), false)
+    );
+    const shell = r(castAndDelete(shellMaker.Shell()) as Shell);
 
-  return makeSolid([shell]);
+    return makeSolid([shell]);
+  } finally {
+    gc();
+  }
 };
 
 /**
@@ -557,19 +569,25 @@ export const makeCompound = compoundShapes;
 
 function _weld(facesOrShells: Array<Face | Shell>): AnyShape {
   const oc = getOC();
-  const r = GCWithScope();
-
-  const shellBuilder = r(
-    new oc.BRepBuilderAPI_Sewing(1e-6, true, true, true, false)
+  const shellBuilder = new oc.BRepBuilderAPI_Sewing(
+    1e-6,
+    true,
+    true,
+    true,
+    false
   );
 
-  facesOrShells.forEach(({ wrapped }) => {
-    shellBuilder.Add(wrapped);
-  });
+  try {
+    facesOrShells.forEach(({ wrapped }) => {
+      shellBuilder.Add(wrapped);
+    });
 
-  shellBuilder.Perform();
+    shellBuilder.Perform();
 
-  return castAndDelete(shellBuilder.SewedShape());
+    return castAndDelete(shellBuilder.SewedShape());
+  } finally {
+    shellBuilder.delete();
+  }
 }
 
 /** Welds faces and shells into a single shell.
@@ -599,17 +617,22 @@ export function weldShellsAndFaces(
  * @category Solids
  **/
 export function makeSolid(facesOrShells: Array<Face | Shell>): Solid {
-  const r = GCWithScope();
   const oc = getOC();
-  const shell = _weld(facesOrShells);
-  const solid = castAndDelete(
-    r(new oc.ShapeFix_Solid()).SolidFromShell(shell.wrapped)
-  );
+  const [r, gc] = localGC();
 
-  if (!(solid instanceof Solid))
-    throw new Error("Could not make a solid of faces and shells");
+  try {
+    const shell = r(_weld(facesOrShells));
+    const solid = castAndDelete(
+      r(new oc.ShapeFix_Solid()).SolidFromShell(shell.wrapped)
+    );
 
-  return solid;
+    if (!(solid instanceof Solid))
+      throw new Error("Could not make a solid of faces and shells");
+
+    return solid;
+  } finally {
+    gc();
+  }
 }
 
 export const addHolesInFace = (face: Face, holes: Wire[]): Face => {
