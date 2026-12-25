@@ -3,11 +3,15 @@ import type { TopoDS_Shape } from "replicad-opencascadejs";
 import {
   deserializeShape,
   drawRectangle,
+  Face,
   getOC,
   makeBezierCurve,
   makeCompound,
+  makeCylinder,
+  makeEllipsoid,
   makeLine,
   makeThreePointArc,
+  measureDistanceBetween,
   Plane,
   Solid,
   Vector,
@@ -217,4 +221,64 @@ test("edge builders are deleted once the edge is taken", () => {
 
   expect(builders.length).toBeGreaterThan(0);
   expect(builders.filter((builder) => !builder.isDeleted())).toHaveLength(0);
+});
+
+test("projecting a point on a face frees the projection", () => {
+  const ellipsoid = makeEllipsoid(20, 6, 6);
+  const [face] = ellipsoid.faces;
+  const point = face.pointOnSurface(0.4, 0.4);
+
+  const projections = trackConstructor("GeomAPI_ProjectPointOnSurf");
+  const tracked = [
+    projections,
+    trackConstructor("BRepGProp_Face"),
+    trackConstructor("gp_Pnt"),
+    trackConstructor("gp_Vec"),
+  ];
+
+  face.uvCoordinates(point);
+  face.normalAt(point).delete();
+  face.normalAt().delete();
+
+  expect(projections).toHaveLength(2);
+  expect(tracked.flat().filter((handle) => !handle.isDeleted())).toHaveLength(
+    0
+  );
+
+  point.delete();
+  face.delete();
+  ellipsoid.delete();
+});
+
+test("a point that cannot be projected on a face frees the projection", () => {
+  const cylinder = makeCylinder(4, 10);
+  const faces = cylinder.faces;
+  const side = faces.find((face) => face.geomType === "CYLINDRE") as Face;
+
+  const projections = trackConstructor("GeomAPI_ProjectPointOnSurf");
+
+  // Every point around the cylinder is as close to a point on its axis.
+  expect(() => side.uvCoordinates([0, 0, 5])).toThrow();
+  expect(() => side.normalAt([0, 0, 5])).toThrow();
+
+  expect(projections).toHaveLength(2);
+  expect(projections.filter((handle) => !handle.isDeleted())).toHaveLength(0);
+
+  faces.forEach((face) => face.delete());
+  cylinder.delete();
+});
+
+test("measuring a distance frees the tool that measures it", () => {
+  const a = rawBox();
+  const b = rawBox().translate([15, 0, 0]);
+
+  const tools = trackConstructor("BRepExtrema_DistShapeShape");
+
+  expect(measureDistanceBetween(a, b)).toBeCloseTo(5);
+
+  expect(tools).toHaveLength(1);
+  expect(tools.filter((handle) => !handle.isDeleted())).toHaveLength(0);
+
+  a.delete();
+  b.delete();
 });

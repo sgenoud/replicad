@@ -115,7 +115,13 @@ export function measureDistanceBetween(
   shape1: AnyShape,
   shape2: AnyShape
 ): number {
-  return new DistanceTool().distanceBetween(shape1, shape2);
+  const tool = new DistanceTool();
+
+  try {
+    return tool.distanceBetween(shape1, shape2);
+  } finally {
+    tool.delete();
+  }
 }
 
 export class DistanceQuery extends WrappingObj<BRepExtrema_DistShapeShape> {
