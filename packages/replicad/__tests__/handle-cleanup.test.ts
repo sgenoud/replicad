@@ -5,9 +5,11 @@ import {
   draw,
   drawFaceOutline,
   drawPointsInterpolation,
+  drawProjection,
   drawRectangle,
   drawSingleCircle,
   drawSingleEllipse,
+  exportSTEP,
   Face,
   getOC,
   makeBezierCurve,
@@ -358,6 +360,35 @@ test.each<[string, string[], () => void]>([
     },
   ],
   [
+    "punching a hole",
+    ["BRepFeat_MakeDPrism"],
+    () => {
+      const box = rawBox();
+      drawSingleCircle(2)
+        .punchHole(box, (f) => f.inPlane("XY", 30))
+        .delete();
+    },
+  ],
+  [
+    "a projection",
+    [
+      "HLRBRep_Algo",
+      "HLRAlgo_Projector",
+      "HLRBRep_HLRToShape",
+      "BRepAdaptor_Curve",
+      "gp_Circ2d",
+      "gp_Ax22d",
+      "NCollection_Array1_gp_Pnt2d",
+    ],
+    () => {
+      drawProjection(makeCylinder(4, 10), "top");
+      drawProjection(
+        wavyDrawing().sketchOnPlane("XY").extrude(5) as Solid,
+        "top"
+      );
+    },
+  ],
+  [
     "the outline of a face",
     ["BRepAdaptor_Curve2d"],
     () => drawFaceOutline(rawBox().faces[0]),
@@ -395,6 +426,21 @@ test.each<[string, string[], () => void]>([
     "cutting a drawing",
     ["Geom2dAPI_ProjectPointOnCurve", "Geom2dAdaptor_Curve"],
     () => drawSingleEllipse(8, 3).cut(drawSingleCircle(4)),
+  ],
+  [
+    "an SVG path",
+    ["Geom2dAdaptor_Curve", "Geom2dConvert_ApproxCurve"],
+    () => wavyDrawing().offset(1).toSVG(),
+  ],
+  [
+    "a STEP file",
+    [
+      "STEPCAFControl_Writer",
+      "XSControl_WorkSession",
+      "Message_ProgressRange",
+      "TDocStd_Document",
+    ],
+    () => exportSTEP([{ shape: rawBox() }], { unit: "MM" }),
   ],
 ])("%s frees what it builds", (_, classNames, run) => {
   const tracked = classNames.map(

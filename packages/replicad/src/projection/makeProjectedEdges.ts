@@ -1,6 +1,6 @@
 import { castAndDelete } from "../shapes";
 import { getOC } from "../oclib";
-import { GCWithScope } from "../register";
+import { localGC } from "../register";
 
 import type { Edge, AnyShape } from "../shapes";
 import type { ProjectionCamera } from "./ProjectionCamera";
@@ -23,36 +23,40 @@ export function makeProjectedEdges(
   withHiddenLines = true
 ): { visible: Edge[]; hidden: Edge[] } {
   const oc = getOC();
-  const r = GCWithScope();
+  const [r, gc] = localGC();
 
-  const hiddenLineRemoval = r(new oc.HLRBRep_Algo());
-  hiddenLineRemoval.Add(shape.wrapped, 0);
+  try {
+    const hiddenLineRemoval = r(new oc.HLRBRep_Algo());
+    hiddenLineRemoval.Add(shape.wrapped, 0);
 
-  const projector = r(new oc.HLRAlgo_Projector(camera.wrapped));
-  hiddenLineRemoval.Projector(projector);
+    const projector = r(new oc.HLRAlgo_Projector(camera.wrapped));
+    hiddenLineRemoval.Projector(projector);
 
-  hiddenLineRemoval.Update();
-  hiddenLineRemoval.Hide();
+    hiddenLineRemoval.Update();
+    hiddenLineRemoval.Hide();
 
-  const hlrShapes = r(new oc.HLRBRep_HLRToShape(hiddenLineRemoval));
+    const hlrShapes = r(new oc.HLRBRep_HLRToShape(hiddenLineRemoval));
 
-  const visible = [
-    ...getEdges(hlrShapes.VCompound()),
-    ...getEdges(hlrShapes.Rg1LineVCompound()),
-    ...getEdges(hlrShapes.OutLineVCompound()),
-  ];
+    const visible = [
+      ...getEdges(hlrShapes.VCompound()),
+      ...getEdges(hlrShapes.Rg1LineVCompound()),
+      ...getEdges(hlrShapes.OutLineVCompound()),
+    ];
 
-  visible.forEach((e) => oc.BRepLib.BuildCurves3d(e.wrapped));
+    visible.forEach((e) => oc.BRepLib.BuildCurves3d(e.wrapped));
 
-  const hidden = withHiddenLines
-    ? [
-        ...getEdges(hlrShapes.HCompound()),
-        ...getEdges(hlrShapes.Rg1LineHCompound()),
-        ...getEdges(hlrShapes.OutLineHCompound()),
-      ]
-    : [];
+    const hidden = withHiddenLines
+      ? [
+          ...getEdges(hlrShapes.HCompound()),
+          ...getEdges(hlrShapes.Rg1LineHCompound()),
+          ...getEdges(hlrShapes.OutLineHCompound()),
+        ]
+      : [];
 
-  hidden.forEach((e) => oc.BRepLib.BuildCurves3d(e.wrapped));
+    hidden.forEach((e) => oc.BRepLib.BuildCurves3d(e.wrapped));
 
-  return { visible, hidden };
+    return { visible, hidden };
+  } finally {
+    gc();
+  }
 }
