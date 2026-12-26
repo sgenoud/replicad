@@ -1,6 +1,6 @@
 import { Geom2dAPI_PointsToBSpline } from "replicad-opencascadejs";
 import { getOC } from "../oclib.js";
-import { GCWithScope, localGC } from "../register.js";
+import { localGC } from "../register.js";
 
 import { Point2D } from "./definitions.js";
 import { axis2d, pnt, vec } from "./ocWrapper.js";
@@ -289,44 +289,48 @@ export function make2dInerpolatedBSplineCurve(
     degMin?: number;
   } = {}
 ) {
-  const r = GCWithScope();
   const oc = getOC();
+  const [r, gc] = localGC();
 
-  const pnts = r(new oc.NCollection_Array1_gp_Pnt2d(1, points.length));
+  try {
+    const pnts = r(new oc.NCollection_Array1_gp_Pnt2d(1, points.length));
 
-  points.forEach((point, index) => {
-    pnts.SetValue(index + 1, r(pnt(point)));
-  });
+    points.forEach((point, index) => {
+      pnts.SetValue(index + 1, r(pnt(point)));
+    });
 
-  let splineBuilder: Geom2dAPI_PointsToBSpline;
+    let splineBuilder: Geom2dAPI_PointsToBSpline;
 
-  if (smoothing) {
-    splineBuilder = r(new oc.Geom2dAPI_PointsToBSpline());
-    splineBuilder.Init(
-      pnts,
-      smoothing[0],
-      smoothing[1],
-      smoothing[2],
-      degMax,
-      oc.GeomAbs_Shape.GeomAbs_C2,
-      tolerance
-    );
-  } else {
-    splineBuilder = r(new oc.Geom2dAPI_PointsToBSpline());
-    splineBuilder.Init(
-      pnts,
-      degMin,
-      degMax,
-      oc.GeomAbs_Shape.GeomAbs_C2,
-      tolerance
-    );
+    if (smoothing) {
+      splineBuilder = r(new oc.Geom2dAPI_PointsToBSpline());
+      splineBuilder.Init(
+        pnts,
+        smoothing[0],
+        smoothing[1],
+        smoothing[2],
+        degMax,
+        oc.GeomAbs_Shape.GeomAbs_C2,
+        tolerance
+      );
+    } else {
+      splineBuilder = r(new oc.Geom2dAPI_PointsToBSpline());
+      splineBuilder.Init(
+        pnts,
+        degMin,
+        degMax,
+        oc.GeomAbs_Shape.GeomAbs_C2,
+        tolerance
+      );
+    }
+
+    if (!splineBuilder.IsDone()) {
+      throw new Error("B-spline approximation failed");
+    }
+
+    return new Curve2D(splineBuilder.Curve());
+  } finally {
+    gc();
   }
-
-  if (!splineBuilder.IsDone()) {
-    throw new Error("B-spline approximation failed");
-  }
-
-  return new Curve2D(splineBuilder.Curve());
 }
 
 // This assumes that both start and end points are at radius distance from the

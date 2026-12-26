@@ -1,5 +1,5 @@
 import { getOC } from "../oclib";
-import { GCWithScope } from "../register";
+import { localGC } from "../register";
 import { approximateAsBSpline } from "./approximations";
 import { Curve2D } from "./Curve2D";
 import { Point2D } from "./definitions";
@@ -27,47 +27,52 @@ export const make2dOffset = (
   curve: Curve2D,
   offset: number
 ): Curve2D | { collapsed: true; firstPoint: Point2D; lastPoint: Point2D } => {
-  const r = GCWithScope();
   const curveType = curve.geomType;
 
   if (curveType === "CIRCLE") {
-    const circle = r(r(curve.adaptor()).Circle());
-    const radius = circle.Radius();
+    const [r, gc] = localGC();
 
-    const orientationCorrection = circle.IsDirect() ? 1 : -1;
-    const orientedOffset = offset * orientationCorrection;
+    try {
+      const circle = r(r(curve.adaptor()).Circle());
+      const radius = circle.Radius();
 
-    const newRadius = radius + orientedOffset;
+      const orientationCorrection = circle.IsDirect() ? 1 : -1;
+      const orientedOffset = offset * orientationCorrection;
 
-    if (newRadius < 1e-10) {
-      const centerPos = r(circle.Location());
-      const center: Point2D = [centerPos.X(), centerPos.Y()];
+      const newRadius = radius + orientedOffset;
 
-      // We replace collapsed arcs by a segment of line
-      const offsetViaCenter = (point: Point2D): Point2D => {
-        const [x, y] = normalize2d(subtract2d(point, center));
-        return add2d(point, [orientedOffset * x, orientedOffset * y]);
-      };
+      if (newRadius < 1e-10) {
+        const centerPos = r(circle.Location());
+        const center: Point2D = [centerPos.X(), centerPos.Y()];
 
-      return {
-        collapsed: true,
-        firstPoint: offsetViaCenter(curve.firstPoint),
-        lastPoint: offsetViaCenter(curve.lastPoint),
-      };
+        // We replace collapsed arcs by a segment of line
+        const offsetViaCenter = (point: Point2D): Point2D => {
+          const [x, y] = normalize2d(subtract2d(point, center));
+          return add2d(point, [orientedOffset * x, orientedOffset * y]);
+        };
+
+        return {
+          collapsed: true,
+          firstPoint: offsetViaCenter(curve.firstPoint),
+          lastPoint: offsetViaCenter(curve.lastPoint),
+        };
+      }
+
+      const oc = getOC();
+      const newCircle = r(new oc.gp_Circ2d(r(circle.Axis()), newRadius));
+      const newInnerCurve = r(new oc.Geom2d_Circle(newCircle));
+      const newCurve = new oc.Geom2d_TrimmedCurve(
+        newInnerCurve,
+        curve.firstParameter,
+        curve.lastParameter,
+        true,
+        true
+      );
+
+      return new Curve2D(newCurve);
+    } finally {
+      gc();
     }
-
-    const oc = getOC();
-    const newCircle = new oc.gp_Circ2d(circle.Axis(), newRadius);
-    const newInnerCurve = new oc.Geom2d_Circle(newCircle);
-    const newCurve = new oc.Geom2d_TrimmedCurve(
-      newInnerCurve,
-      curve.firstParameter,
-      curve.lastParameter,
-      true,
-      true
-    );
-
-    return new Curve2D(newCurve);
   }
 
   if (curveType === "LINE") {
@@ -91,7 +96,14 @@ export const make2dOffset = (
   // While return the offset curve itself would be the more correct thing to do,
   // opencascade does some weird stuff with it (for instance after mirroring it)
   // This approximates it with a continuous bspline
-  const approximation = approximateAsBSpline(offsetCurve.adaptor());
+  const adaptor = offsetCurve.adaptor();
+  let approximation: Curve2D;
+  try {
+    approximation = approximateAsBSpline(adaptor);
+  } finally {
+    adaptor.delete();
+    offsetCurve.delete();
+  }
 
   // We need a better way to handle curves that self intersect, for now we
   // replace them with a line

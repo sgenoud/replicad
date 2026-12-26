@@ -1,4 +1,4 @@
-import { WrappingObj, GCWithScope } from "../register.js";
+import { WrappingObj } from "../register.js";
 import { getOC } from "../oclib.js";
 import { Bnd_Box2d } from "replicad-opencascadejs";
 
@@ -63,8 +63,9 @@ export class BoundingBox2d extends WrappingObj<Bnd_Box2d> {
   }
 
   containsPoint(other: Point2D): boolean {
-    const r = GCWithScope();
-    const point = r(pnt(other));
-    return !this.wrapped.IsOut(point);
+    const point = pnt(other);
+    const isOut = this.wrapped.IsOut(point);
+    point.delete();
+    return !isOut;
   }
 }

@@ -16,7 +16,7 @@ import {
 } from "../geom.js";
 import { makePlane } from "../geomHelpers.js";
 import { getOC } from "../oclib.js";
-import { GCWithScope } from "../register.js";
+import { localGC } from "../register.js";
 import { unwrapShape, type ShapeInput } from "./shapeInput.js";
 import { iterTopo } from "./topology.js";
 
@@ -152,86 +152,92 @@ export function splitShape(
   tolerance = 1e-7
 ): PlaneSplitResult<TopoDS_Solid | TopoDS_Compound> {
   const oc = getOC();
-  const r = GCWithScope();
-  const shape = unwrapShape(shapeInput);
-  const basePlane = r(makePlane(inputPlane));
-  const plane =
-    offset === 0
-      ? basePlane
-      : r(
-          basePlane.translate([
-            basePlane.zDir.x * offset,
-            basePlane.zDir.y * offset,
-            basePlane.zDir.z * offset,
-          ])
-        );
-  const ocPlane = r(makePln(plane.origin, plane.zDir));
-  const faceBuilder = r(new oc.BRepBuilderAPI_MakeFace(ocPlane));
-  const splittingFace = r(faceBuilder.Face());
+  const [r, gc] = localGC();
 
-  const argumentsList = r(new oc.NCollection_List_TopoDS_Shape());
-  argumentsList.Append(shape);
-  const toolsList = r(new oc.NCollection_List_TopoDS_Shape());
-  toolsList.Append(splittingFace);
+  try {
+    const shape = unwrapShape(shapeInput);
+    const basePlane = r(makePlane(inputPlane));
+    const plane =
+      offset === 0
+        ? basePlane
+        : r(
+            basePlane.translate([
+              basePlane.zDir.x * offset,
+              basePlane.zDir.y * offset,
+              basePlane.zDir.z * offset,
+            ])
+          );
+    const ocPlane = r(makePln(plane.origin, plane.zDir));
+    const faceBuilder = r(new oc.BRepBuilderAPI_MakeFace(ocPlane));
+    const splittingFace = r(faceBuilder.Face());
 
-  const builder = r(new oc.BRepAlgoAPI_Splitter());
-  builder.SetArguments(argumentsList);
-  builder.SetTools(toolsList);
-  builder.Build();
-  if (builder.HasErrors()) throw new Error("Could not split shape with plane");
+    const argumentsList = r(new oc.NCollection_List_TopoDS_Shape());
+    argumentsList.Append(shape);
+    const toolsList = r(new oc.NCollection_List_TopoDS_Shape());
+    toolsList.Append(splittingFace);
 
-  // Splitter.Shape() contains the split arguments but not the tools. We only
-  // expose solid results; section edges, faces, shells, and other topology are
-  // intentionally ignored.
-  const splitResult = builder.Shape();
-  const pieces: TopoDS_Solid[] =
-    splitResult.ShapeType() === oc.TopAbs_ShapeEnum.TopAbs_SOLID
-      ? [oc.TopoDS.Solid(splitResult)]
-      : [...iterTopo(splitResult, "solid")];
-  splitResult.delete();
+    const builder = r(new oc.BRepAlgoAPI_Splitter());
+    builder.SetArguments(argumentsList);
+    builder.SetTools(toolsList);
+    builder.Build();
+    if (builder.HasErrors())
+      throw new Error("Could not split shape with plane");
 
-  const grouped = {
-    positive: [] as TopoDS_Solid[],
-    negative: [] as TopoDS_Solid[],
-    on: [] as TopoDS_Solid[],
-  };
+    // Splitter.Shape() contains the split arguments but not the tools. We only
+    // expose solid results; section edges, faces, shells, and other topology are
+    // intentionally ignored.
+    const splitResult = builder.Shape();
+    const pieces: TopoDS_Solid[] =
+      splitResult.ShapeType() === oc.TopAbs_ShapeEnum.TopAbs_SOLID
+        ? [oc.TopoDS.Solid(splitResult)]
+        : [...iterTopo(splitResult, "solid")];
+    splitResult.delete();
 
-  for (const piece of pieces) {
-    const bounds = r(new oc.Bnd_Box());
-    oc.BRepBndLib.Add(piece, bounds, true);
-    const min = r(bounds.CornerMin());
-    const max = r(bounds.CornerMax());
-    const center: SimplePoint = [
-      (min.X() + max.X()) / 2,
-      (min.Y() + max.Y()) / 2,
-      (min.Z() + max.Z()) / 2,
-    ];
-    const distance = signedDistanceToPlane(center, plane);
+    const grouped = {
+      positive: [] as TopoDS_Solid[],
+      negative: [] as TopoDS_Solid[],
+      on: [] as TopoDS_Solid[],
+    };
 
-    if (distance > tolerance) grouped.positive.push(piece);
-    else if (distance < -tolerance) grouped.negative.push(piece);
-    else grouped.on.push(piece);
+    for (const piece of pieces) {
+      const bounds = r(new oc.Bnd_Box());
+      oc.BRepBndLib.Add(piece, bounds, true);
+      const min = r(bounds.CornerMin());
+      const max = r(bounds.CornerMax());
+      const center: SimplePoint = [
+        (min.X() + max.X()) / 2,
+        (min.Y() + max.Y()) / 2,
+        (min.Z() + max.Z()) / 2,
+      ];
+      const distance = signedDistanceToPlane(center, plane);
+
+      if (distance > tolerance) grouped.positive.push(piece);
+      else if (distance < -tolerance) grouped.negative.push(piece);
+      else grouped.on.push(piece);
+    }
+
+    const asShape = (
+      group: TopoDS_Solid[]
+    ): TopoDS_Solid | TopoDS_Compound | null => {
+      if (!group.length) return null;
+      if (group.length === 1) return group[0];
+
+      const compound = new oc.TopoDS_Compound();
+      const compoundBuilder = r(new oc.TopoDS_Builder());
+      compoundBuilder.MakeCompound(compound);
+      group.forEach((piece) => compoundBuilder.Add(compound, piece));
+      group.forEach((piece) => piece.delete());
+      return compound;
+    };
+
+    return {
+      positive: asShape(grouped.positive),
+      negative: asShape(grouped.negative),
+      on: asShape(grouped.on),
+    };
+  } finally {
+    gc();
   }
-
-  const asShape = (
-    group: TopoDS_Solid[]
-  ): TopoDS_Solid | TopoDS_Compound | null => {
-    if (!group.length) return null;
-    if (group.length === 1) return group[0];
-
-    const compound = new oc.TopoDS_Compound();
-    const compoundBuilder = r(new oc.TopoDS_Builder());
-    compoundBuilder.MakeCompound(compound);
-    group.forEach((piece) => compoundBuilder.Add(compound, piece));
-    group.forEach((piece) => piece.delete());
-    return compound;
-  };
-
-  return {
-    positive: asShape(grouped.positive),
-    negative: asShape(grouped.negative),
-    on: asShape(grouped.on),
-  };
 }
 
 /**
@@ -247,58 +253,63 @@ export function cutShapeWithPlane(
   keep: PlaneSide = "positive"
 ): TopoDS_Solid | TopoDS_Compound | null {
   const oc = getOC();
-  const r = GCWithScope();
-  const shape = unwrapShape(shapeInput);
-  const basePlane = r(makePlane(inputPlane));
-  const plane =
-    offset === 0
-      ? basePlane
-      : r(
-          basePlane.translate([
-            basePlane.zDir.x * offset,
-            basePlane.zDir.y * offset,
-            basePlane.zDir.z * offset,
-          ])
-        );
-  const ocPlane = r(makePln(plane.origin, plane.zDir));
-  const faceBuilder = r(new oc.BRepBuilderAPI_MakeFace(ocPlane));
-  const face = r(faceBuilder.Face());
+  const [r, gc] = localGC();
 
-  // MakeHalfSpace creates the side containing its reference point. Build the
-  // side that should be removed, then subtract it from the input shape.
-  const removedSign = keep === "negative" ? 1 : -1;
-  const referencePoint = r(
-    asPnt([
-      plane.origin.x + plane.zDir.x * removedSign,
-      plane.origin.y + plane.zDir.y * removedSign,
-      plane.origin.z + plane.zDir.z * removedSign,
-    ])
-  );
-  const halfSpaceBuilder = r(
-    new oc.BRepPrimAPI_MakeHalfSpace(face, referencePoint)
-  );
-  const halfSpace = r(halfSpaceBuilder.Solid());
+  try {
+    const shape = unwrapShape(shapeInput);
+    const basePlane = r(makePlane(inputPlane));
+    const plane =
+      offset === 0
+        ? basePlane
+        : r(
+            basePlane.translate([
+              basePlane.zDir.x * offset,
+              basePlane.zDir.y * offset,
+              basePlane.zDir.z * offset,
+            ])
+          );
+    const ocPlane = r(makePln(plane.origin, plane.zDir));
+    const faceBuilder = r(new oc.BRepBuilderAPI_MakeFace(ocPlane));
+    const face = r(faceBuilder.Face());
 
-  const builder = r(new oc.BRepAlgoAPI_Cut(shape, halfSpace));
-  builder.Build();
-  if (builder.HasErrors()) throw new Error("Could not cut shape with plane");
+    // MakeHalfSpace creates the side containing its reference point. Build the
+    // side that should be removed, then subtract it from the input shape.
+    const removedSign = keep === "negative" ? 1 : -1;
+    const referencePoint = r(
+      asPnt([
+        plane.origin.x + plane.zDir.x * removedSign,
+        plane.origin.y + plane.zDir.y * removedSign,
+        plane.origin.z + plane.zDir.z * removedSign,
+      ])
+    );
+    const halfSpaceBuilder = r(
+      new oc.BRepPrimAPI_MakeHalfSpace(face, referencePoint)
+    );
+    const halfSpace = r(halfSpaceBuilder.Solid());
 
-  const cutResult = builder.Shape();
-  const solids: TopoDS_Solid[] =
-    cutResult.ShapeType() === oc.TopAbs_ShapeEnum.TopAbs_SOLID
-      ? [oc.TopoDS.Solid(cutResult)]
-      : [...iterTopo(cutResult, "solid")];
-  cutResult.delete();
+    const builder = r(new oc.BRepAlgoAPI_Cut(shape, halfSpace));
+    builder.Build();
+    if (builder.HasErrors()) throw new Error("Could not cut shape with plane");
 
-  if (!solids.length) return null;
-  if (solids.length === 1) return solids[0];
+    const cutResult = builder.Shape();
+    const solids: TopoDS_Solid[] =
+      cutResult.ShapeType() === oc.TopAbs_ShapeEnum.TopAbs_SOLID
+        ? [oc.TopoDS.Solid(cutResult)]
+        : [...iterTopo(cutResult, "solid")];
+    cutResult.delete();
 
-  const compound = new oc.TopoDS_Compound();
-  const compoundBuilder = r(new oc.TopoDS_Builder());
-  compoundBuilder.MakeCompound(compound);
-  solids.forEach((solid) => compoundBuilder.Add(compound, solid));
-  solids.forEach((solid) => solid.delete());
-  return compound;
+    if (!solids.length) return null;
+    if (solids.length === 1) return solids[0];
+
+    const compound = new oc.TopoDS_Compound();
+    const compoundBuilder = r(new oc.TopoDS_Builder());
+    compoundBuilder.MakeCompound(compound);
+    solids.forEach((solid) => compoundBuilder.Add(compound, solid));
+    solids.forEach((solid) => solid.delete());
+    return compound;
+  } finally {
+    gc();
+  }
 }
 
 /**
@@ -310,25 +321,30 @@ export function shellShape(
   { faces, thickness, tolerance = 1e-3 }: ShellOptions
 ): TopoDS_Shape {
   const oc = getOC();
-  const r = GCWithScope();
-  const facesToRemove = r(new oc.NCollection_List_TopoDS_Shape());
+  const [r, gc] = localGC();
 
-  for (const face of faces) facesToRemove.Append(unwrapShape(face));
+  try {
+    const facesToRemove = r(new oc.NCollection_List_TopoDS_Shape());
 
-  const builder = r(new oc.BRepOffsetAPI_MakeThickSolid());
-  builder.MakeThickSolidByJoin(
-    unwrapShape(shapeInput),
-    facesToRemove,
-    -thickness,
-    tolerance,
-    oc.BRepOffset_Mode.BRepOffset_Skin,
-    false,
-    false,
-    oc.GeomAbs_JoinType.GeomAbs_Arc,
-    false
-  );
+    for (const face of faces) facesToRemove.Append(unwrapShape(face));
 
-  return builder.Shape();
+    const builder = r(new oc.BRepOffsetAPI_MakeThickSolid());
+    builder.MakeThickSolidByJoin(
+      unwrapShape(shapeInput),
+      facesToRemove,
+      -thickness,
+      tolerance,
+      oc.BRepOffset_Mode.BRepOffset_Skin,
+      false,
+      false,
+      oc.GeomAbs_JoinType.GeomAbs_Arc,
+      false
+    );
+
+    return builder.Shape();
+  } finally {
+    gc();
+  }
 }
 
 /** Applies a draft angle to the supplied faces of a shape. */

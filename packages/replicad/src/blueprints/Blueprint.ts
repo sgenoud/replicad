@@ -30,7 +30,7 @@ import { DEG2RAD } from "../constants";
 import { DrawingInterface } from "./lib";
 import round5 from "../utils/round5";
 import { asSVG, viewbox } from "./svg";
-import { GCWithScope } from "../register";
+import { localGC } from "../register";
 import { getSingleFace, SingleFace } from "../finders";
 
 /**
@@ -222,43 +222,52 @@ export default class Blueprint implements DrawingInterface {
     } = {}
   ) {
     const oc = getOC();
-    const gc = GCWithScope();
+    const [r, gc] = localGC();
 
-    const foundFace = getSingleFace(face, shape);
-    const hole = this.subFace(foundFace, origin);
+    try {
+      const foundFace = getSingleFace(face, shape);
+      const hole = r(this.subFace(foundFace, origin));
 
-    const maker = gc(
-      new oc.BRepFeat_MakeDPrism(
-        shape.wrapped,
-        hole.wrapped,
-        foundFace.wrapped,
-        draftAngle * DEG2RAD,
-        0,
-        false
-      )
-    );
-    if (height) {
-      maker.Perform(height);
-    } else {
-      maker.PerformThruAll();
+      const maker = r(
+        new oc.BRepFeat_MakeDPrism(
+          shape.wrapped,
+          hole.wrapped,
+          foundFace.wrapped,
+          draftAngle * DEG2RAD,
+          0,
+          false
+        )
+      );
+      if (height) {
+        maker.Perform(height);
+      } else {
+        maker.PerformThruAll();
+      }
+      return castAndDelete(maker.Shape());
+    } finally {
+      gc();
     }
-    return castAndDelete(maker.Shape());
   }
 
   toSVGPathD() {
-    const r = GCWithScope();
-    const bp = this.clone().mirror([1, 0], [0, 0], "plane");
+    const [r, gc] = localGC();
 
-    const compatibleCurves = approximateAsSvgCompatibleCurve(bp.curves);
+    try {
+      const bp = this.clone().mirror([1, 0], [0, 0], "plane");
 
-    const path = compatibleCurves.flatMap((c) => {
-      return adaptedCurveToPathElem(r(c.adaptor()), c.lastPoint);
-    });
+      const compatibleCurves = approximateAsSvgCompatibleCurve(bp.curves);
 
-    const [startX, startY] = bp.curves[0].firstPoint;
-    return `M ${round5(startX)} ${round5(startY)} ${path.join(" ")}${
-      bp.isClosed() ? " Z" : ""
-    }`;
+      const path = compatibleCurves.flatMap((c) => {
+        return adaptedCurveToPathElem(r(c.adaptor()), c.lastPoint);
+      });
+
+      const [startX, startY] = bp.curves[0].firstPoint;
+      return `M ${round5(startX)} ${round5(startY)} ${path.join(" ")}${
+        bp.isClosed() ? " Z" : ""
+      }`;
+    } finally {
+      gc();
+    }
   }
 
   toSVGPath() {

@@ -5,12 +5,13 @@ import type {
   BRepExtrema_DistShapeShape,
   GProp_GProps,
 } from "replicad-opencascadejs";
-import { GCWithScope, WrappingObj } from "./register";
+import { WrappingObj } from "./register";
 class PhysicalProperties extends WrappingObj<GProp_GProps> {
   get centerOfMass(): [number, number, number] {
-    const r = GCWithScope();
-    const pnt = r(this.wrapped.CentreOfMass());
-    return [pnt.X(), pnt.Y(), pnt.Z()];
+    const pnt = this.wrapped.CentreOfMass();
+    const center: [number, number, number] = [pnt.X(), pnt.Y(), pnt.Z()];
+    pnt.delete();
+    return center;
   }
 }
 
@@ -115,7 +116,13 @@ export function measureDistanceBetween(
   shape1: AnyShape,
   shape2: AnyShape
 ): number {
-  return new DistanceTool().distanceBetween(shape1, shape2);
+  const tool = new DistanceTool();
+
+  try {
+    return tool.distanceBetween(shape1, shape2);
+  } finally {
+    tool.delete();
+  }
 }
 
 export class DistanceQuery extends WrappingObj<BRepExtrema_DistShapeShape> {
