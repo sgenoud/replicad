@@ -238,6 +238,10 @@ mainBuild:
   - symbol: XCAFDoc_ColorType
   - symbol: XSControl_WorkSession
   - symbol: STEPCAFControl_Writer
+  - symbol: STEPCAFControl_Reader
+  - symbol: NCollection_BaseSequence
+  - symbol: Standard_GUID
+  - symbol: TCollection_AsciiString
   - symbol: STEPControl_StepModelType
   - symbol: IFSelect_ReturnStatus
   - symbol: IFSelect_WorkSession

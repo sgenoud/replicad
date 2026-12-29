@@ -1,4 +1,10 @@
-import { cast } from "./shapes";
+import type {
+  Quantity_ColorRGBA,
+  TDF_Label,
+  TopLoc_Location,
+} from "replicad-opencascadejs";
+import { AnyShape, castAndDelete, cast } from "./shapes";
+import { topologyKind, type TopologyKind } from "./shapeFunctions/topology";
 import { getOC } from "./oclib";
 import { localGC } from "./register";
 import { MeshShape } from "./meshShapes";
@@ -33,6 +39,219 @@ export async function importSTEP(STLBlob: Blob) {
     oc.FS.unlink("/" + fileName);
     gc();
     throw new Error("Failed to load STEP file");
+  }
+}
+
+/** One part of an imported STEP file, in the form `exportSTEP` takes. */
+export type ImportedSTEPPart = {
+  shape: AnyShape;
+  name?: string;
+  color?: string;
+  alpha?: number;
+  /**
+   * The faces that have another color than the part, by their `hashCode`,
+   * which is the `faceId` of the shape's `mesh()`.
+   */
+  faceColors?: Map<number, STEPColor>;
+};
+
+export type STEPColor = { color: string; alpha: number };
+
+const sameColor = (a?: STEPColor, b?: STEPColor): boolean =>
+  a?.color === b?.color && a?.alpha === b?.alpha;
+
+// What can give its color to faces, the largest first.
+const COLORED_KINDS: (TopologyKind | undefined)[] = [
+  "compound",
+  "solidCompound",
+  "solid",
+  "shell",
+  "face",
+];
+
+function toHexColor(color: Quantity_ColorRGBA): string {
+  const rgb = color.GetRGB();
+  // An OpenCascade color holds linear values, a hex color is sRGB.
+  const channels = [rgb.Red(), rgb.Green(), rgb.Blue()].map((c) => {
+    const encoded = c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+    return Math.round(encoded * 255)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  rgb.delete();
+  return `#${channels.join("")}`;
+}
+
+/**
+ * Reads the parts of a STEP file (as a Blob or a File), each at its place in
+ * the assembly and with the name and color the file gives it.
+ *
+ * A part used several times is returned once for each place. The color of a
+ * placed part wins over the color of the part itself, which wins over the
+ * color of the assembly it is in. A color given to a solid, a shell or a face
+ * inside the part wins over all of them: it is the part's color when every
+ * face has it, and is in `faceColors` otherwise. A part without a name has
+ * the name of the assembly it is in.
+ *
+ * @category Import
+ */
+export async function importSTEPParts(
+  STEPBlob: Blob
+): Promise<ImportedSTEPPart[]> {
+  const oc = getOC();
+  const [r, gc] = localGC();
+
+  const fileName = uniqueId();
+  const bufferView = new Uint8Array(await STEPBlob.arrayBuffer());
+  oc.FS.writeFile(`/${fileName}`, bufferView);
+
+  const parts: ImportedSTEPPart[] = [];
+  // Without this, OpenCascade calls a shape without a name "SOLID".
+  oc.XCAFDoc_ShapeTool.SetAutoNaming(false);
+  try {
+    const reader = r(new oc.STEPCAFControl_Reader());
+    reader.SetColorMode(true);
+    reader.SetNameMode(true);
+
+    const doc = r(
+      new oc.TDocStd_Document(
+        r(new oc.TCollection_ExtendedString("XmlOcaf", true))
+      )
+    );
+    if (
+      reader.ReadFile(fileName) !== oc.IFSelect_ReturnStatus.IFSelect_RetDone ||
+      !reader.Transfer(doc, r(new oc.Message_ProgressRange()))
+    ) {
+      throw new Error("Failed to load STEP file");
+    }
+
+    const shapeTool = oc.XCAFDoc_ShapeTool;
+    const nameId = r(oc.TDataStd_Name.GetID());
+
+    const labelsFrom = (
+      fill: (
+        labels: InstanceType<typeof oc.NCollection_Sequence_TDF_Label>
+      ) => void
+    ): TDF_Label[] => {
+      const labels = r(new oc.NCollection_Sequence_TDF_Label());
+      fill(labels);
+      return Array.from({ length: labels.Size() }, (_, i) =>
+        r(labels.Value(i + 1))
+      );
+    };
+
+    const nameOf = (label: TDF_Label): string | undefined => {
+      const found = label.FindAttribute(nameId);
+      if (!found.returnValue) return undefined;
+      const attribute = r(found.anAttribute) as InstanceType<
+        typeof oc.TDataStd_Name
+      >;
+      // A null replacement character keeps the name whole, as UTF-8.
+      const name = r(new oc.TCollection_AsciiString(r(attribute.Get()), "\0"));
+      return name.ToCString() || undefined;
+    };
+
+    const colorOf = (label: TDF_Label): STEPColor | undefined => {
+      const color = r(new oc.Quantity_ColorRGBA());
+      const { XCAFDoc_ColorSurf, XCAFDoc_ColorGen } = oc.XCAFDoc_ColorType;
+      const found = [XCAFDoc_ColorSurf, XCAFDoc_ColorGen].some((type) =>
+        oc.XCAFDoc_ColorTool.GetColor(label, type, color)
+      );
+      return found
+        ? { color: toHexColor(color), alpha: color.Alpha() }
+        : undefined;
+    };
+
+    const faceIds = (shape: AnyShape): number[] =>
+      shape.faces.map((face) => {
+        const id = face.hashCode;
+        face.delete();
+        return id;
+      });
+
+    // The colors given inside a part, by face. The smallest shape wins.
+    const colorsInside = (
+      part: TDF_Label,
+      location: TopLoc_Location
+    ): Map<number, STEPColor> => {
+      const colored = labelsFrom((labels) =>
+        shapeTool.GetSubShapes(part, labels)
+      ).flatMap((label) => {
+        const shape = r(shapeTool.GetShape(label));
+        const rank = COLORED_KINDS.indexOf(topologyKind(shape));
+        const color = rank < 0 ? undefined : colorOf(label);
+        return color ? [{ shape, rank, color }] : [];
+      });
+
+      const byFace = new Map<number, STEPColor>();
+      colored
+        .sort((a, b) => a.rank - b.rank)
+        .forEach(({ shape, color }) =>
+          faceIds(r(castAndDelete(shape.Moved(location, false)))).forEach(
+            (id) => byFace.set(id, color)
+          )
+        );
+      return byFace;
+    };
+
+    const collect = (
+      label: TDF_Label,
+      parentLocation: TopLoc_Location,
+      parent: { name?: string; color?: STEPColor } = {}
+    ): void => {
+      let part = label;
+      let location = parentLocation;
+      if (shapeTool.IsReference(label)) {
+        part = r(new oc.TDF_Label());
+        shapeTool.GetReferredShape(label, part);
+        location = r(
+          parentLocation.Multiplied(r(shapeTool.GetLocation(label)))
+        );
+      }
+      const name = nameOf(part) ?? nameOf(label) ?? parent.name;
+      const placedColor = colorOf(label);
+      let partColor = colorOf(part);
+
+      if (shapeTool.IsAssembly(part)) {
+        const color = placedColor ?? partColor ?? parent.color;
+        labelsFrom((labels) =>
+          shapeTool.GetComponents(part, labels, false)
+        ).forEach((component) => collect(component, location, { name, color }));
+        return;
+      }
+
+      const partShape = r(shapeTool.GetShape(part));
+      if (partShape.IsNull()) return;
+      const shape = castAndDelete(partShape.Moved(location, false));
+      const imported: ImportedSTEPPart = { shape, name };
+      parts.push(imported);
+
+      const inside = colorsInside(part, location);
+      if (inside.size) {
+        const [first, ...others] = faceIds(shape).map((id) => inside.get(id));
+        if (first && others.every((color) => sameColor(color, first))) {
+          partColor = first;
+        }
+        // Many programs repeat the part's color on each of its faces.
+        inside.forEach((color, id) => {
+          if (sameColor(color, partColor)) inside.delete(id);
+        });
+      }
+      Object.assign(imported, placedColor ?? partColor ?? parent.color);
+      if (inside.size) imported.faceColors = inside;
+    };
+
+    const documentTool = r(oc.XCAFDoc_DocumentTool.ShapeTool(r(doc.Main())));
+    labelsFrom((labels) => documentTool.GetFreeShapes(labels)).forEach(
+      (label) => collect(label, r(new oc.TopLoc_Location()))
+    );
+    return parts;
+  } catch (error) {
+    parts.forEach(({ shape }) => shape.delete());
+    throw error;
+  } finally {
+    oc.FS.unlink("/" + fileName);
+    gc();
   }
 }
 

@@ -262,11 +262,11 @@ declare class TDF_Attribute extends Standard_Transient {
   /**
    * Returns the ID of the attribute.
    */
-  ID(): unknown;
+  ID(): Standard_GUID;
   /**
    * Sets specific ID of the attribute (supports several attributes of one type at the same label feature).
    */
-  SetID(argNo0: unknown): void;
+  SetID(argNo0: Standard_GUID): void;
   /**
    * Sets default ID defined in nested class (to be used for attributes having User ID feature).
    */
@@ -300,7 +300,7 @@ declare class TDF_Attribute extends Standard_Transient {
   /**
    * Returns true if it exists an associated attribute of <me> with <anID> as ID.
    */
-  IsAttribute(anID: unknown): boolean;
+  IsAttribute(anID: Standard_GUID): boolean;
   /**
    * Finds an associated attribute of <me>, according to <anID>. the returned <anAttribute> is a valid one. The method returns True if found, False otherwise. A removed attribute cannot be found using this method.
    * @returns A result object with fields:
@@ -308,7 +308,7 @@ declare class TDF_Attribute extends Standard_Transient {
    * - `anAttribute`: owned by the returned envelope.
    * Dispose the returned envelope to release owned Handle fields.
    */
-  FindAttribute(anID: unknown): { returnValue: boolean; anAttribute: TDF_Attribute; [Symbol.dispose](): void };
+  FindAttribute(anID: Standard_GUID): { returnValue: boolean; anAttribute: TDF_Attribute; [Symbol.dispose](): void };
   /**
    * Adds an Attribute <other> to the label of <me>. Raises if there is already one of the same GUID than <other>.
    */
@@ -316,7 +316,7 @@ declare class TDF_Attribute extends Standard_Transient {
   /**
    * Forgets the Attribute of GUID <aguid> associated to the label of <me>. Be careful that if <me> is the attribute of <guid>, <me> will have a null label after this call. If the attribute doesn't exist returns False. Otherwise returns True.
    */
-  ForgetAttribute(aguid: unknown): boolean;
+  ForgetAttribute(aguid: Standard_GUID): boolean;
   /**
    * Forgets all the attributes attached to the label of <me>. Does it on the sub-labels if <clearChildren> is set to true. Of course, this method is compatible with Transaction & Delta mechanisms. Be careful that if <me> will have a null label after this call.
    */
@@ -495,7 +495,7 @@ declare class TDF_Label {
   /**
    * Returns true if <me> owns an attribute with <anID> as ID.
    */
-  IsAttribute(anID: unknown): boolean;
+  IsAttribute(anID: Standard_GUID): boolean;
   /**
    * Adds an Attribute to the current label. Raises if there is already one.
    */
@@ -507,7 +507,7 @@ declare class TDF_Label {
   /**
    * Forgets the Attribute of GUID <aguid> from the current label. If the attribute doesn't exist returns False. Otherwise returns True.
    */
-  ForgetAttribute(aguid: unknown): boolean;
+  ForgetAttribute(aguid: Standard_GUID): boolean;
   /**
    * Forgets all the attributes. Does it on also on the sub-labels if <clearChildren> is set to true. Of course, this method is compatible with Transaction & Delta mechanisms.
    */
@@ -527,7 +527,7 @@ declare class TDF_Label {
    * - `anAttribute`: owned by the returned envelope.
    * Dispose the returned envelope to release owned Handle fields.
    */
-  FindAttribute(anID: unknown): { returnValue: boolean; anAttribute: TDF_Attribute; [Symbol.dispose](): void };
+  FindAttribute(anID: Standard_GUID): { returnValue: boolean; anAttribute: TDF_Attribute; [Symbol.dispose](): void };
   /**
    * Finds an attribute of the current label, according to <anID> and <aTransaction>. This attribute has/had to be a valid one for the given transaction index. So, this attribute is not necessarily a valid one.
    *
@@ -539,7 +539,7 @@ declare class TDF_Label {
    * - `anAttribute`: owned by the returned envelope.
    * Dispose the returned envelope to release owned Handle fields.
    */
-  FindAttribute(anID: unknown, aTransaction: number): { returnValue: boolean; anAttribute: TDF_Attribute; [Symbol.dispose](): void };
+  FindAttribute(anID: Standard_GUID, aTransaction: number): { returnValue: boolean; anAttribute: TDF_Attribute; [Symbol.dispose](): void };
   /**
    * Returns true if <me> or a DESCENDANT of <me> owns attributes not yet available in transaction 0. It means at least one of their attributes is new, modified or deleted.
    */
@@ -640,7 +640,7 @@ declare class TDataStd_GenericExtString extends TDF_Attribute {
   /**
    * Sets the explicit user defined GUID to the attribute.
    */
-  SetID(argNo0: unknown): void;
+  SetID(argNo0: Standard_GUID): void;
   /**
    * Sets the explicit user defined GUID to the attribute.
    */
@@ -652,7 +652,7 @@ declare class TDataStd_GenericExtString extends TDF_Attribute {
   /**
    * Returns the ID of the attribute.
    */
-  ID(): unknown;
+  ID(): Standard_GUID;
   /**
    * Restores the backuped contents from <anAttribute> into this one. It is used when aborting a transaction.
    */
@@ -683,7 +683,7 @@ declare class TDataStd_Name extends TDataStd_GenericExtString {
    *
    * Returns the GUID for name attributes.
    */
-  static GetID(): unknown;
+  static GetID(): Standard_GUID;
   /**
    * Creates (if does not exist) and sets the name in the name attribute. from any label <L> search in father labels (L is not concerned) the first name attribute. if found set it in <father>.
    *
@@ -701,7 +701,7 @@ declare class TDataStd_Name extends TDataStd_GenericExtString {
   /**
    * Finds, or creates, a Name attribute with explicit user defined <guid> and sets <string>. The Name attribute is returned.
    */
-  static Set(label: TDF_Label, guid: unknown, string_: TCollection_ExtendedString): TDataStd_Name;
+  static Set(label: TDF_Label, guid: Standard_GUID, string_: TCollection_ExtendedString): TDataStd_Name;
   /**
    * Sets as name. Raises if is not a valid name.
    */
@@ -709,7 +709,7 @@ declare class TDataStd_Name extends TDataStd_GenericExtString {
   /**
    * Sets the explicit user defined GUID to the attribute.
    */
-  SetID(argNo0: unknown): void;
+  SetID(argNo0: Standard_GUID): void;
   /**
    * Sets default GUID for the attribute.
    */
@@ -861,7 +861,7 @@ declare class TDocStd_Document extends CDM_Document {
   /**
    * Set modifications on labels impacted by external references to the entry. The document becomes invalid and must be recomputed.
    */
-  UpdateReferences(aDocEntry: unknown): void;
+  UpdateReferences(aDocEntry: TCollection_AsciiString): void;
   /**
    * Recompute if the document was not valid and propagate the recorded modification.
    */
@@ -923,6 +923,154 @@ declare class TDocStd_Document extends CDM_Document {
 }
 
 /**
+ * Provides a tool to read STEP file and put it into DECAF document. Besides transfer of shapes (including assemblies) provided by STEPControl, supports also colors and part names.
+ *
+ * This reader supports reading files with external references i.e. multifile reading It behaves as usual Reader (from STEPControl) for the main file (e.g. if it is single file) Results of reading other files can be accessed by name of the file or by iterating on a readers
+ */
+declare class STEPCAFControl_Reader {
+  /**
+   * Creates a reader with an empty STEP model and sets ColorMode, LayerMode, NameMode and PropsMode to true.
+   */
+  constructor();
+  /**
+   * Creates a reader tool and attaches it to an already existing Session Clears the session if it was not yet set for STEP.
+   */
+  constructor(WS: XSControl_WorkSession, scratch?: boolean);
+  // dropped: ReadFile param 1 resolves to excluded type DESTEP_Parameters
+  // dropped: Perform param 2 resolves to excluded type DESTEP_Parameters
+  // dropped: Perform param 2 resolves to excluded type DESTEP_Parameters
+  // dropped: SetShapeFixParameters param 0 resolves to excluded type DE_ShapeFixParameters
+  /**
+   * Clears the internal data structures and attaches to a new session Clears the session if it was not yet set for STEP.
+   */
+  Init(WS: XSControl_WorkSession, scratch?: boolean): void;
+  /**
+   * Loads a file and returns the read status Provided for use like single-file reader.
+   * @param theFileName file to open
+   * @returns read status
+   */
+  ReadFile(theFileName: string): IFSelect_ReturnStatus;
+  /**
+   * Returns number of roots recognized for transfer Shortcut for `Reader()`.`NbRootsForTransfer()`
+   */
+  NbRootsForTransfer(): number;
+  /**
+   * Translates currently loaded STEP file into the document Returns True if succeeded, and False in case of fail Provided for use like single-file reader.
+   */
+  TransferOneRoot(num: number, doc: TDocStd_Document, theProgress?: Message_ProgressRange): boolean;
+  /**
+   * Translates currently loaded STEP file into the document Returns True if succeeded, and False in case of fail Provided for use like single-file reader.
+   */
+  Transfer(doc: TDocStd_Document, theProgress: Message_ProgressRange): boolean;
+  Perform(filename: TCollection_AsciiString, doc: TDocStd_Document, theProgress: Message_ProgressRange): boolean;
+  /**
+   * Translate STEP file given by filename into the document Return True if succeeded, and False in case of fail.
+   */
+  Perform(filename: string, doc: TDocStd_Document, theProgress: Message_ProgressRange): boolean;
+  /**
+   * Returns data on external files Returns Null handle if no external files are read.
+   */
+  ExternFiles(): NCollection_DataMap_TCollection_AsciiString_handle_STEPCAFControl_ExternFile;
+  /**
+   * Returns data on external file by its name Returns False if no external file with given name is read.
+   * @returns A result object with fields:
+   * - `returnValue`: the C++ return value
+   * - `ef`: owned by the returned envelope.
+   * Dispose the returned envelope to release owned Handle fields.
+   */
+  ExternFile(name: string): { returnValue: boolean; ef: unknown; [Symbol.dispose](): void };
+  /**
+   * Returns basic reader.
+   */
+  ChangeReader(): STEPControl_Reader;
+  /**
+   * Returns basic reader as const.
+   */
+  Reader(): STEPControl_Reader;
+  /**
+   * Returns label of instance of an assembly component corresponding to a given NAUO.
+   */
+  static FindInstance(NAUO: unknown, STool: XCAFDoc_ShapeTool, Tool: unknown, ShapeLabelMap: NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher): TDF_Label;
+  /**
+   * Set ColorMode for indicate read Colors or not.
+   */
+  SetColorMode(colormode: boolean): void;
+  GetColorMode(): boolean;
+  /**
+   * Set NameMode for indicate read Name or not.
+   */
+  SetNameMode(namemode: boolean): void;
+  GetNameMode(): boolean;
+  /**
+   * Set LayerMode for indicate read Layers or not.
+   */
+  SetLayerMode(layermode: boolean): void;
+  GetLayerMode(): boolean;
+  /**
+   * PropsMode for indicate read Validation properties or not.
+   */
+  SetPropsMode(propsmode: boolean): void;
+  GetPropsMode(): boolean;
+  /**
+   * MetaMode for indicate read Metadata or not.
+   */
+  SetMetaMode(theMetaMode: boolean): void;
+  GetMetaMode(): boolean;
+  /**
+   * MetaMode for indicate whether to read Product Metadata or not.
+   */
+  SetProductMetaMode(theProductMetaMode: boolean): void;
+  GetProductMetaMode(): boolean;
+  /**
+   * Set SHUO mode for indicate write SHUO or not.
+   */
+  SetSHUOMode(shuomode: boolean): void;
+  GetSHUOMode(): boolean;
+  /**
+   * Set GDT mode for indicate write GDT or not.
+   */
+  SetGDTMode(gdtmode: boolean): void;
+  GetGDTMode(): boolean;
+  /**
+   * Set Material mode.
+   */
+  SetMatMode(matmode: boolean): void;
+  GetMatMode(): boolean;
+  /**
+   * Set View mode.
+   */
+  SetViewMode(viewmode: boolean): void;
+  /**
+   * Get View mode.
+   */
+  GetViewMode(): boolean;
+  GetShapeLabelMap(): NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher;
+  /**
+   * Sets parameters for shape processing.
+   * @param theParameters the parameters for shape processing.
+   */
+  SetShapeFixParameters(theParameters: NCollection_DataMap_TCollection_AsciiString_TCollection_AsciiString): void;
+  /**
+   * Returns parameters for shape processing that was set by SetParameters() method.
+   * @returns the parameters for shape processing. Empty map if no parameters were set.
+   */
+  GetShapeFixParameters(): NCollection_DataMap_TCollection_AsciiString_TCollection_AsciiString;
+  /**
+   * Sets flags defining operations to be performed on shapes.
+   * @param theFlags The flags defining operations to be performed on shapes.
+   */
+  SetShapeProcessFlags(theFlags: any): void;
+  /**
+   * Returns flags defining operations to be performed on shapes.
+   * @returns Pair of values defining operations to be performed on shapes and a boolean value that indicates whether the flags were set.
+   */
+  GetShapeProcessFlags(): [any, boolean];
+  /** Releases the C++ object. The caller must ensure no further access. */
+  delete(): void;
+  [Symbol.dispose](): void;
+}
+
+/**
  * Provides a tool to write DECAF document to the STEP file. Besides transfer of shapes (including assemblies) provided by STEPControl, supports also colors and part names.
  *
  * Also supports multifile writing
@@ -961,7 +1109,7 @@ declare class STEPCAFControl_Writer {
    * Method to writing sequence of root assemblies or part of the file specified by use by one label.
    */
   Transfer(theLabelSeq: NCollection_Sequence_TDF_Label, theMode: STEPControl_StepModelType, theIsMulti: string, theProgress: Message_ProgressRange): boolean;
-  Perform(theDoc: TDocStd_Document, theFileName: unknown, theProgress: Message_ProgressRange): boolean;
+  Perform(theDoc: TDocStd_Document, theFileName: TCollection_AsciiString, theProgress: Message_ProgressRange): boolean;
   /**
    * Transfers a document and writes it to a STEP file Returns True if translation is OK.
    */
@@ -1414,7 +1562,7 @@ declare class XCAFDoc_ColorTool extends TDataStd_GenericEmpty {
    * Creates (if not exist) ColorTool.
    */
   static Set(L: TDF_Label): XCAFDoc_ColorTool;
-  static GetID(): unknown;
+  static GetID(): Standard_GUID;
   /**
    * returns the label under which colors are stored
    */
@@ -1587,7 +1735,7 @@ declare class XCAFDoc_ColorTool extends TDataStd_GenericEmpty {
   /**
    * Returns the ID of the attribute.
    */
-  ID(): unknown;
+  ID(): Standard_GUID;
   static get_type_name(): string;
   static get_type_descriptor(): unknown;
   DynamicType(): unknown;
@@ -1612,7 +1760,7 @@ declare const XCAFDoc_ColorType: {
  */
 declare class XCAFDoc_DocumentTool extends TDataStd_GenericEmpty {
   constructor();
-  static GetID(): unknown;
+  static GetID(): Standard_GUID;
   /**
    * Create (if not exist) DocumentTool attribute on 0.1 label if <IsAcces> is true, else on <L> label. This label will be returned by `DocLabel()`; If the attribute is already set it won't be reset on <L> even if <IsAcces> is false. ColorTool and ShapeTool attributes are also set by this method.
    */
@@ -1760,7 +1908,7 @@ declare class XCAFDoc_DocumentTool extends TDataStd_GenericEmpty {
   /**
    * Returns the ID of the attribute.
    */
-  ID(): unknown;
+  ID(): Standard_GUID;
   /**
    * To init this derived attribute after the attribute restore using the base restore-methods.
    */
@@ -1782,7 +1930,7 @@ declare class XCAFDoc_LengthUnit extends TDF_Attribute {
   /**
    * Returns the GUID of the attribute.
    */
-  static GetID(): unknown;
+  static GetID(): Standard_GUID;
   /**
    * Finds or creates a LengthUnit attribute.
    * @param theUnitValue - length scale factor to meter The LengthUnit attribute is returned.
@@ -1793,23 +1941,23 @@ declare class XCAFDoc_LengthUnit extends TDF_Attribute {
    * @param theUnitName - name of the unit: mm, m, cm, km, micron, in, min, nin, ft, stat.mile
    * @param theUnitValue - length scale factor to meter
    */
-  Set(theUnitName: unknown, theUnitValue: number): void;
+  Set(theUnitName: TCollection_AsciiString, theUnitValue: number): void;
   /**
    * Finds or creates a LengthUnit attribute.
    * @param theUnitName - name of the unit: mm, m, cm, km, micron, in, min, nin, ft, stat.mile
    * @param theUnitValue - length scale factor to meter The LengthUnit attribute is returned.
    */
-  static Set(theLabel: TDF_Label, theUnitName: unknown, theUnitValue: number): XCAFDoc_LengthUnit;
+  static Set(theLabel: TDF_Label, theUnitName: TCollection_AsciiString, theUnitValue: number): XCAFDoc_LengthUnit;
   /**
    * Finds, or creates, a LengthUnit attribute with explicit user defined GUID.
    * @param theUnitName - name of the unit: mm, m, cm, km, micron, in, min, nin, ft, stat.mile
    * @param theUnitValue - length scale factor to meter The LengthUnit attribute is returned
    */
-  static Set(theLabel: TDF_Label, theGUID: unknown, theUnitName: unknown, theUnitValue: number): XCAFDoc_LengthUnit;
+  static Set(theLabel: TDF_Label, theGUID: Standard_GUID, theUnitName: TCollection_AsciiString, theUnitValue: number): XCAFDoc_LengthUnit;
   /**
    * Length unit description (could be arbitrary text)
    */
-  GetUnitName(): unknown;
+  GetUnitName(): TCollection_AsciiString;
   /**
    * Returns length unit scale factor to meter.
    */
@@ -1818,7 +1966,7 @@ declare class XCAFDoc_LengthUnit extends TDF_Attribute {
   /**
    * Returns the ID of the attribute.
    */
-  ID(): unknown;
+  ID(): Standard_GUID;
   /**
    * Restores the backuped contents from <anAttribute> into this one. It is used when aborting a transaction.
    */
@@ -1854,7 +2002,7 @@ declare class XCAFDoc_ShapeTool extends TDataStd_GenericEmpty {
    * Creates an empty tool Creates a tool to work with a document <Doc> Attaches to label XCAFDoc::LabelShapes()
    */
   constructor();
-  static GetID(): unknown;
+  static GetID(): Standard_GUID;
   /**
    * Create (if not exist) ShapeTool from {@link XCAFDoc | `XCAFDoc`} on <L>.
    */
@@ -2055,7 +2203,7 @@ declare class XCAFDoc_ShapeTool extends TDataStd_GenericEmpty {
   /**
    * Returns the ID of the attribute.
    */
-  ID(): unknown;
+  ID(): Standard_GUID;
   /**
    * Returns True if the label is a label of external references, i.e. there are some reference on the no-step files, which are described in document only their names.
    */
@@ -2437,7 +2585,7 @@ declare class IFSelect_WorkSession extends Standard_Transient {
   /**
    * Returns Text Value of a TextParam (a String) or an empty string if <it> is not in the WorkSession.
    */
-  TextValue(par: unknown): unknown;
+  TextValue(par: unknown): TCollection_AsciiString;
   /**
    * Creates a new (empty) TextParam. A Name can be set (Optional) Returns the created TextParam (as an HAsciiString), or a Null Handle in case of Failure (see AddItem/AddNamedItem)
    */
@@ -2646,7 +2794,7 @@ declare class IFSelect_WorkSession extends Standard_Transient {
   /**
    * Returns the name of a file corresponding to a produced Model, given its rank in the Evaluation List.
    */
-  FileName(num: number): unknown;
+  FileName(num: number): TCollection_AsciiString;
   /**
    * Commands file sending to clear the list of already sent files, commands to record a new one if <record> is True This list is managed by the ModelCopier when SendSplit is called It allows a global exploitation of the set of sent files.
    */
@@ -3256,7 +3404,7 @@ declare class MoniTool_TypedValue extends Standard_Transient {
   /**
    * Returns the Definition By priority, the enforced one, else an automatic one, computed from the specification.
    */
-  Definition(): unknown;
+  Definition(): TCollection_AsciiString;
   /**
    * Enforces a Definition.
    */
@@ -8967,6 +9115,32 @@ declare class NCollection_BaseList {
 }
 
 /**
+ * Purpose: This is a base class for the Sequence. It deals with an indexed bidirectional list of `NCollection_SeqNode`'s.
+ */
+declare class NCollection_BaseSequence {
+  // dropped: PAppend param 0 resolves to excluded type NCollection_SeqNode
+  // dropped: PPrepend param 0 resolves to excluded type NCollection_SeqNode
+  // dropped: PInsertAfter param 1 resolves to excluded type NCollection_SeqNode
+  // dropped: Find return resolves to excluded type NCollection_SeqNode
+  IsEmpty(): boolean;
+  /**
+   * Number of items (legacy int-returning API).
+   */
+  Length(): number;
+  /**
+   * Size - number of items.
+   */
+  Size(): number;
+  /**
+   * Returns attached allocator.
+   */
+  Allocator(): unknown;
+  /** Releases the C++ object. The caller must ensure no further access. */
+  delete(): void;
+  [Symbol.dispose](): void;
+}
+
+/**
  * Class defining a thread pool for executing algorithms in multi-threaded mode. Thread pool allocates requested amount of threads and keep them alive (in sleep mode when unused) during thread pool lifetime. The same pool can be used by multiple consumers, including nested multi-threading algorithms and concurrent threads:
  *
  * - Thread pool can be used either by multi-threaded algorithm by creating {@link Launcher | `OSD_ThreadPool::Launcher`}. The functor performing a job takes two parameters - Thread Index and Data Index: void operator(int theThreadIndex, int theDataIndex){} Multi-threaded algorithm may rely on Thread Index for allocating thread-local variables in array form, since the Thread Index is guaranteed to be within range OSD_ThreadPool::Lower() and OSD_ThreadPool::Upper().
@@ -9301,7 +9475,7 @@ declare class Quantity_Color {
    */
   static StringName(theColor: unknown): string;
   static ColorFromHex(theHexColorString: string, theColor: Quantity_Color): boolean;
-  static ColorToHex(theColor: Quantity_Color, theToPrefixHash?: boolean): unknown;
+  static ColorToHex(theColor: Quantity_Color, theToPrefixHash?: boolean): TCollection_AsciiString;
   static Color2argb(theColor: Quantity_Color, theARGB?: number): { theARGB: number };
   static Argb2color(theARGB: number, theColor: Quantity_Color): void;
   static Convert_LinearRGB_To_sRGB(theLinearValue: number): number;
@@ -9387,7 +9561,7 @@ declare class Quantity_ColorRGBA {
   /**
    * Returns hex sRGBA string in format "#RRGGBBAA".
    */
-  static ColorToHex(theColor: Quantity_ColorRGBA, theToPrefixHash?: boolean): unknown;
+  static ColorToHex(theColor: Quantity_ColorRGBA, theToPrefixHash?: boolean): TCollection_AsciiString;
   /** Releases the C++ object. The caller must ensure no further access. */
   delete(): void;
   [Symbol.dispose](): void;
@@ -9446,6 +9620,66 @@ declare class Standard_Failure {
   [Symbol.dispose](): void;
 }
 
+declare class Standard_GUID {
+  /**
+   * Creates a GUID with all zeros.
+   */
+  constructor();
+  /**
+   * build a GUID from an ascii string with the following format: Length : 36 char "00000000-0000-0000-0000-000000000000"
+   */
+  constructor(aGuid: string);
+  /**
+   * build a GUID from an unicode string with the following format:
+   *
+   * "00000000-0000-0000-0000-000000000000"
+   */
+  constructor(theUUID: unknown);
+  /**
+   * Creates a GUID from a {@link Standard_UUID | `Standard_UUID`}.
+   */
+  constructor(theGuid: Standard_GUID);
+  /**
+   * translate the GUID into ascii string the aStrGuid is allocated by user. the guid have the following format:
+   *
+   * "00000000-0000-0000-0000-000000000000"
+   */
+  ToCString(aStrGuid: string): void;
+  /**
+   * translate the GUID into unicode string the aStrGuid is allocated by user. the guid have the following format:
+   *
+   * "00000000-0000-0000-0000-000000000000"
+   */
+  ToExtString(aStrGuid: string): void;
+  /**
+   * Converts to {@link Standard_UUID | `Standard_UUID`}.
+   */
+  ToUUID(): unknown;
+  /**
+   * Returns true if this GUID is equal to uid.
+   */
+  IsSame(uid: Standard_GUID): boolean;
+  /**
+   * Returns true if this GUID is not equal to uid.
+   */
+  IsNotSame(uid: Standard_GUID): boolean;
+  /**
+   * Assigns uid to this GUID.
+   */
+  Assign(uid: Standard_GUID): void;
+  /**
+   * Assigns uid to this GUID.
+   */
+  Assign(uid: unknown): void;
+  /**
+   * Check the format of a GUID string. It checks the size, the position of the '-' and the correct size of fields.
+   */
+  static CheckGUIDFormat(aGuid: string): boolean;
+  /** Releases the C++ object. The caller must ensure no further access. */
+  delete(): void;
+  [Symbol.dispose](): void;
+}
+
 /**
  * Abstract class which forms the root of the entire Transient class hierarchy.
  */
@@ -9474,6 +9708,1019 @@ declare class Standard_Transient {
   IncrementRefCounter(): void;
   DecrementRefCounter(): number;
   Delete(): void;
+  /** Releases the C++ object. The caller must ensure no further access. */
+  delete(): void;
+  [Symbol.dispose](): void;
+}
+
+/**
+ * Class defines a variable-length sequence of 8-bit characters. Despite class name (kept for historical reasons), it is intended to store UTF-8 string, not just ASCII characters. However, multi-byte nature of UTF-8 is not considered by the following methods:
+ *
+ * - Method `Length()` return the number of bytes, not the number of Unicode symbols.
+ * - Methods taking/returning symbol index work with 8-bit code units, not true Unicode symbols, including `Remove()`, `SetValue()`, `Value()`, `Search()`, `Trunc()` and others. If application needs to process multi-byte Unicode symbols explicitly, `NCollection_UtfIterator<char>` class can be used for iterating through Unicode string (UTF-32 code unit will be returned for each position).
+ *
+ * Class provides editing operations with built-in memory management to make AsciiString objects easier to use than ordinary character arrays. AsciiString objects follow value semantics; in other words, they are the actual strings, not handles to strings, and are copied through assignment. You may use HAsciiString objects to get handles to strings.
+ */
+declare class TCollection_AsciiString {
+  /**
+   * Initializes a AsciiString to an empty AsciiString.
+   */
+  constructor();
+  /**
+   * Initializes a AsciiString with a CString (null-terminated).
+   */
+  constructor(theStringView: string);
+  /**
+   * Initializes a AsciiString with a CString (null-terminated).
+   * @param theMessage the C string to initialize from
+   */
+  constructor(theMessage: string);
+  /**
+   * Initializes an AsciiString with a real value.
+   * @param theValue the real value to convert to string
+   */
+  constructor(theValue: number);
+  /**
+   * Initializes an AsciiString with a real value.
+   * @param theValue the real value to convert to string
+   */
+  constructor(theValue: number);
+  /**
+   * Initializes a AsciiString with another AsciiString.
+   * @param theString the string to copy from
+   */
+  constructor(theString: TCollection_AsciiString);
+  /**
+   * Initializes a AsciiString with a CString and explicit length.
+   * @param theMessage the C string to initialize from
+   * @param theLength the length of the string
+   */
+  constructor(theMessage: string, theLength: number);
+  /**
+   * Initializes an AsciiString with specified length space allocated and filled with filler character. This is useful for buffers.
+   * @param theLength the length to allocate
+   * @param theFiller the character to fill with
+   */
+  constructor(theLength: number, theFiller: string);
+  /**
+   * Initializes a AsciiString with copy of another AsciiString concatenated with the message character.
+   * @param theString the string to copy
+   * @param theChar the character to append
+   */
+  constructor(theString: TCollection_AsciiString, theChar: string);
+  /**
+   * Initializes a AsciiString with copy of another AsciiString concatenated with the message string.
+   * @param theString the string to copy
+   * @param theMessage the C string to append
+   */
+  constructor(theString: TCollection_AsciiString, theMessage: string);
+  /**
+   * Initializes a AsciiString with copy of another AsciiString concatenated with the message string.
+   * @param theString the string to copy
+   * @param theOtherString the string to append
+   */
+  constructor(theString: TCollection_AsciiString, theOtherString: TCollection_AsciiString);
+  /**
+   * Creation by converting an extended string to an ascii string. If replaceNonAscii is non-null character, it will be used in place of any non-ascii character found in the source string. Otherwise, creates UTF-8 unicode string.
+   * @param theExtendedString the extended string to convert
+   * @param theReplaceNonAscii replacement character for non-ASCII characters
+   */
+  constructor(theExtendedString: TCollection_ExtendedString, theReplaceNonAscii?: string);
+  /**
+   * Appends other character to this string. This is an unary operator.
+   * @param theOther the character to append
+   */
+  AssignCat(theOther: string): void;
+  /**
+   * Appends other integer to this string. This is an unary operator.
+   * @param theOther the integer to append
+   */
+  AssignCat(theOther: number): void;
+  /**
+   * Appends other real number to this string. This is an unary operator.
+   * @param theOther the real number to append
+   */
+  AssignCat(theOther: number): void;
+  /**
+   * Appends other string to this string. This is an unary operator.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Hello"); TCollection_AsciiStringanotherString("World"); aString+=anotherString; //Result:aString=="HelloWorld"
+   * ```
+   * @param theOther the string to append
+   */
+  AssignCat(theOther: TCollection_AsciiString): void;
+  /**
+   * Appends C string to this ASCII string.
+   * @param theCString the C string to append
+   */
+  AssignCat(theCString: string): void;
+  /**
+   * Appends C string to this ASCII string.
+   */
+  AssignCat(theStringView: string): void;
+  /**
+   * Appends an extended string to this ASCII string. If theReplaceNonAscii is non-null character, it will be used in place of any non-ASCII character found in the source string. Otherwise, appends UTF-8 representation of the source string.
+   * @param theOther the extended string to append
+   * @param theReplaceNonAscii replacement character for non-ASCII characters
+   */
+  AssignCat(theOther: TCollection_ExtendedString, theReplaceNonAscii: string): void;
+  /**
+   * Core implementation: Appends string (pointer and length) to this ASCII string. This is the primary implementation that all other AssignCat overloads redirect to.
+   * @param theString pointer to the string to append
+   * @param theLength length of the string to append
+   */
+  AssignCat(theString: string, theLength: number): void;
+  /**
+   * Converts the first character into its corresponding upper-case character and the other characters into lowercase.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("hellO"); aString.Capitalize(); //Result:aString=="Hello"
+   * ```
+   */
+  Capitalize(): void;
+  /**
+   * Appends other character to this string.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Isay"); TCollection_AsciiStringaResult=aString+'!'; //Result:aResult=="Isay!" //Tocatenatemore,youmustputaStringbefore. //"Hello"+"Dolly"//THISISNOTALLOWED //ThisruleisapplicabletoAssignCat(operator+=)too.
+   * ```
+   * @param theOther the character to append
+   * @returns new string with character appended
+   */
+  Cat(theOther: string): TCollection_AsciiString;
+  /**
+   * Appends other integer to this string.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Isay"); TCollection_AsciiStringaResult=aString+15; //Result:aResult=="Isay15"
+   * ```
+   * @param theOther the integer to append
+   * @returns new string with integer appended
+   */
+  Cat(theOther: number): TCollection_AsciiString;
+  /**
+   * Appends other real number to this string.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Isay"); TCollection_AsciiStringaResult=aString+15.15; //Result:aResult=="Isay15.15"
+   * ```
+   * @param theOther the real number to append
+   * @returns new string with real number appended
+   */
+  Cat(theOther: number): TCollection_AsciiString;
+  /**
+   * Appends other string to this string.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Hello"); TCollection_AsciiStringanotherString("World"); TCollection_AsciiStringaResult=aString+anotherString; //Result:aResult=="HelloWorld"
+   * ```
+   * @param theOther the string to append
+   * @returns new string with other string appended
+   */
+  Cat(theOther: TCollection_AsciiString): TCollection_AsciiString;
+  /**
+   * Appends C string to this ASCII string.
+   * @param theCString the C string to append
+   * @returns new string with C string appended
+   */
+  Cat(theCString: string): TCollection_AsciiString;
+  /**
+   * Appends C string to this ASCII string.
+   * @returns new string with C string appended
+   */
+  Cat(theStringView: string): TCollection_AsciiString;
+  /**
+   * Core implementation: Appends string (pointer and length) to this ASCII string and returns a new string. This is the primary implementation that all other Cat overloads redirect to.
+   * @param theString pointer to the string to append
+   * @param theLength length of the string to append
+   * @returns new string with the string appended
+   */
+  Cat(theString: string, theLength: number): TCollection_AsciiString;
+  /**
+   * Appends extended string to this string. If theReplaceNonAscii is non-null character, it will be used in place of any non-ASCII character found in the source string. Otherwise, concatenates UTF-8 representation of the source string.
+   * @param theOther the extended string to append
+   * @param theReplaceNonAscii replacement character for non-ASCII characters
+   * @returns new string with extended string appended
+   */
+  Cat(theOther: TCollection_ExtendedString, theReplaceNonAscii: string): TCollection_AsciiString;
+  /**
+   * Modifies this ASCII string so that its length becomes equal to Width and the new characters are equal to Filler. New characters are added both at the beginning and at the end of this string. If Width is less than the length of this ASCII string, nothing happens.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringanAlphabet("abcdef"); anAlphabet.Center(9,''); //Result:anAlphabet=="abcdef"
+   * ```
+   * @param theWidth the desired width
+   * @param theFiller the character to fill with
+   */
+  Center(theWidth: number, theFiller: string): void;
+  /**
+   * Substitutes all the characters equal to aChar by NewChar in this AsciiString. The substitution can be case sensitive. If you don't use default case sensitive, no matter whether aChar is uppercase or not.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Histake"); aString.ChangeAll('H','M',true); //Result:aString=="Mistake"
+   * ```
+   * @param theChar the character to replace
+   * @param theNewChar the replacement character
+   * @param theCaseSensitive flag indicating case sensitivity
+   */
+  ChangeAll(theChar: string, theNewChar: string, theCaseSensitive?: boolean): void;
+  /**
+   * Removes all characters contained in this string. This produces an empty AsciiString.
+   */
+  Clear(): void;
+  /**
+   * Copy C string to this ASCII string. Used as operator =.
+   * @param theCString the C string to copy from
+   */
+  Copy(theCString: string): void;
+  /**
+   * Template method for copying string literals or char arrays. For safety, uses strlen to get actual string length.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString; aString="HelloWorld";//Stringliteral charbuffer[50];sprintf(buffer,"test"); aString=buffer;//Chararray-usesstrlen //Result:aString=="test"
+   * ```
+   */
+  Copy(theStringView: string): void;
+  /**
+   * Copy fromwhere to this string. Used as operator =.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString; TCollection_AsciiStringanotherString("HelloWorld"); aString=anotherString;//operator= //Result:aString=="HelloWorld"
+   * ```
+   */
+  Copy(theFromWhere: TCollection_AsciiString): void;
+  /**
+   * Core implementation: Copy string (pointer and length) to this ASCII string. This is the primary implementation that all other Copy overloads redirect to. Used as operator =.
+   * @param theString pointer to the string to copy from
+   * @param theLength length of the string to copy
+   */
+  Copy(theString: string, theLength: number): void;
+  /**
+   * Exchange the data of two strings (without reallocating memory).
+   * @param theOther the string to exchange data with Mutated in place; read the updated value from this argument after the call.
+   */
+  Swap(theOther: TCollection_AsciiString): void;
+  /**
+   * Returns the index of the first character of this string that is present in Set. The search begins to the index FromIndex and ends to the the index ToIndex. Returns zero if failure. Raises an exception if FromIndex or ToIndex is out of range.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("aabAcAa"); TCollection_AsciiStringaSet("Aa"); intanIndex=aString.FirstLocationInSet(aSet,1,7); //Result:anIndex==1
+   * ```
+   * @param theSet the set of characters to search for
+   * @param theFromIndex the starting index for search
+   * @param theToIndex the ending index for search
+   * @returns the index of first character found in set, or 0 if not found
+   */
+  FirstLocationInSet(theSet: TCollection_AsciiString, theFromIndex: number, theToIndex: number): number;
+  /**
+   * Returns the index of the first character of this string that is present in Set. The search begins to the index FromIndex and ends to the the index ToIndex. Returns zero if failure. Raises an exception if FromIndex or ToIndex is out of range.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("aabAcAa"); TCollection_AsciiStringaSet("Aa"); intanIndex=aString.FirstLocationInSet(aSet,1,7); //Result:anIndex==1
+   * ```
+   * @param theSet the set of characters to search for
+   * @param theFromIndex the starting index for search
+   * @param theToIndex the ending index for search
+   * @returns the index of first character found in set, or 0 if not found
+   */
+  FirstLocationInSet(theSet: string, theFromIndex: number, theToIndex: number): number;
+  /**
+   * Core implementation: Returns the index of the first character of this string that is present in the given character set (pointer and length). The search begins at index FromIndex and ends at index ToIndex. Returns zero if failure. Raises an exception if FromIndex or ToIndex is out of range.
+   * @param theSet pointer to the set of characters to search for
+   * @param theSetLength length of the set
+   * @param theFromIndex the starting index for search
+   * @param theToIndex the ending index for search
+   * @returns the index of first character found in set, or 0 if not found
+   */
+  FirstLocationInSet(theSet: string, theSetLength: number, theFromIndex: number, theToIndex: number): number;
+  /**
+   * Returns the index of the first character of this string that is not present in the set Set. The search begins to the index FromIndex and ends to the the index ToIndex in this string. Returns zero if failure. Raises an exception if FromIndex or ToIndex is out of range.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("aabAcAa"); TCollection_AsciiStringaSet("Aa"); intanIndex=aString.FirstLocationNotInSet(aSet,1,7); //Result:anIndex==3
+   * ```
+   * @param theSet the set of characters to check against
+   * @param theFromIndex the starting index for search
+   * @param theToIndex the ending index for search
+   * @returns the index of first character not in set, or 0 if not found
+   */
+  FirstLocationNotInSet(theSet: TCollection_AsciiString, theFromIndex: number, theToIndex: number): number;
+  /**
+   * Returns the index of the first character of this string that is not present in the set Set. The search begins to the index FromIndex and ends to the the index ToIndex in this string. Returns zero if failure. Raises an exception if FromIndex or ToIndex is out of range.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("aabAcAa"); TCollection_AsciiStringaSet("Aa"); intanIndex=aString.FirstLocationNotInSet(aSet,1,7); //Result:anIndex==3
+   * ```
+   * @param theSet the set of characters to check against
+   * @param theFromIndex the starting index for search
+   * @param theToIndex the ending index for search
+   * @returns the index of first character not in set, or 0 if not found
+   */
+  FirstLocationNotInSet(theSet: string, theFromIndex: number, theToIndex: number): number;
+  /**
+   * Core implementation: Returns the index of the first character of this string that is not present in the given character set (pointer and length). The search begins at index FromIndex and ends at index ToIndex. Returns zero if failure. Raises an exception if FromIndex or ToIndex is out of range.
+   * @param theSet pointer to the set of characters to check against
+   * @param theSetLength length of the set
+   * @param theFromIndex the starting index for search
+   * @param theToIndex the ending index for search
+   * @returns the index of first character not in set, or 0 if not found
+   */
+  FirstLocationNotInSet(theSet: string, theSetLength: number, theFromIndex: number, theToIndex: number): number;
+  /**
+   * Inserts a Character at position where.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("hynot?"); aString.Insert(1,'W'); //Result:aString=="Whynot?" TCollection_AsciiStringbString("Wh"); bString.Insert(3,'y'); //Result:bString=="Why"
+   * ```
+   * @param theWhere the position to insert at
+   * @param theWhat the character to insert
+   */
+  Insert(theWhere: number, theWhat: string): void;
+  /**
+   * Inserts a AsciiString at position where.
+   * @param theWhere the position to insert at
+   * @param theWhat the ASCII string to insert
+   */
+  Insert(theWhere: number, theWhat: TCollection_AsciiString): void;
+  /**
+   * Inserts a C string at position theWhere.
+   * @param theWhere position to insert at
+   * @param theCString the C string to insert
+   */
+  Insert(theWhere: number, theCString: string): void;
+  /**
+   * Template method for inserting string literals with compile-time size deduction. This optimization avoids runtime strlen() calls and unnecessary conversions.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Omore"); aString.Insert(2,"nce");//Sizeknownatcompiletime //Result:aString=="Oncemore"
+   * ```
+   * @param theWhere the position to insert at
+   */
+  Insert(theWhere: number, theStringView: string): void;
+  /**
+   * Core implementation: Inserts a string (pointer and length) at position theWhere. This is the primary implementation that all other Insert overloads redirect to.
+   * @param theWhere position to insert at
+   * @param theString pointer to the string to insert
+   * @param theLength length of the string to insert
+   */
+  Insert(theWhere: number, theString: string, theLength: number): void;
+  /**
+   * Inserts an ASCII string after a specific index in this string. Raises an exception if index is out of bounds.
+   * @param theIndex the index to insert after
+   * @param theOther the string to insert
+   */
+  InsertAfter(theIndex: number, theOther: TCollection_AsciiString): void;
+  /**
+   * Inserts a C string after a specific index in this string. Raises an exception if index is out of bounds.
+   * @param theIndex the index to insert after
+   * @param theCString the C string to insert
+   */
+  InsertAfter(theIndex: number, theCString: string): void;
+  /**
+   * Template method for inserting string literals or char arrays after a specific index.
+   * @param theIndex the index to insert after
+   */
+  InsertAfter(theIndex: number, theStringView: string): void;
+  /**
+   * Core implementation: Inserts string (pointer and length) after a specific index in this string. This is the primary implementation that all other InsertAfter overloads redirect to. Raises an exception if index is out of bounds (less than 0 or greater than the length).
+   * @param theIndex the index to insert after
+   * @param theString pointer to the string to insert
+   * @param theLength length of the string to insert
+   */
+  InsertAfter(theIndex: number, theString: string, theLength: number): void;
+  /**
+   * Inserts an ASCII string before a specific index in this string. Raises an exception if index is out of bounds.
+   * @param theIndex the index to insert before
+   * @param theOther the string to insert
+   */
+  InsertBefore(theIndex: number, theOther: TCollection_AsciiString): void;
+  /**
+   * Inserts a C string before a specific index in this string. Raises an exception if index is out of bounds.
+   * @param theIndex the index to insert before
+   * @param theCString the C string to insert
+   */
+  InsertBefore(theIndex: number, theCString: string): void;
+  /**
+   * Template method for inserting string literals or char arrays before a specific index.
+   * @param theIndex the index to insert before
+   */
+  InsertBefore(theIndex: number, theStringView: string): void;
+  /**
+   * Core implementation: Inserts string (pointer and length) before a specific index in this string. This is the primary implementation that all other InsertBefore overloads redirect to. Raises an exception if index is out of bounds (less than 1 or greater than the length).
+   * @param theIndex the index to insert before
+   * @param theString pointer to the string to insert
+   * @param theLength length of the string to insert
+   */
+  InsertBefore(theIndex: number, theString: string, theLength: number): void;
+  /**
+   * Returns True if this string contains zero character.
+   */
+  IsEmpty(): boolean;
+  /**
+   * Returns true if the characters in this ASCII string are identical to the characters in ASCII string other. Note that this method is an alias of operator ==.
+   * @param theOther the ASCII string to compare with
+   * @returns true if strings are equal, false otherwise
+   */
+  IsEqual(theOther: TCollection_AsciiString): boolean;
+  /**
+   * Returns true if the characters in this ASCII string are identical to the C string.
+   * @param theCString the C string to compare with
+   * @returns true if strings are equal, false otherwise
+   */
+  IsEqual(theCString: string): boolean;
+  /**
+   * Template method for comparing with string literals with compile-time optimization. This optimization avoids runtime strlen() calls and unnecessary conversions.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Hello"); boolisEqual=aString.IsEqual("Hello");//Sizeknownatcompiletime boolisEqual2=(aString=="Hello");//Sameoptimization
+   * ```
+   * @returns true if strings are equal, false otherwise
+   */
+  IsEqual(theStringView: string): boolean;
+  /**
+   * Core implementation: Returns true if the characters in this ASCII string are identical to the string (pointer and length). This is the primary implementation that string_view and CString overloads redirect to.
+   * @param theString pointer to the string to compare with
+   * @param theLength length of the string to compare with
+   * @returns true if strings are equal, false otherwise
+   */
+  IsEqual(theString: string, theLength: number): boolean;
+  /**
+   * Returns True when the two strings are the same. (Just for HashCode for AsciiString)
+   * @param string1 first string to compare
+   * @param string2 second C string to compare
+   * @returns true if strings are equal
+   */
+  static IsEqual(string1: TCollection_AsciiString, string2: TCollection_AsciiString): boolean;
+  /**
+   * Returns True when the two strings are the same. (Just for HashCode for AsciiString)
+   * @param string1 first string to compare
+   * @param string2 second C string to compare
+   * @returns true if strings are equal
+   */
+  static IsEqual(string1: TCollection_AsciiString, string2: string): boolean;
+  /**
+   * Returns True when the two strings are the same. (Just for HashCode for AsciiString)
+   * @returns true if strings are equal
+   */
+  static IsEqual(theString1: TCollection_AsciiString, theStringView: string): boolean;
+  /**
+   * Returns True when the two strings are the same. (Just for HashCode for AsciiString)
+   * @returns true if strings are equal
+   */
+  static IsEqual(theStringView: string, theString2: TCollection_AsciiString): boolean;
+  /**
+   * Returns true if there are differences between the characters in this ASCII string and ASCII string other. Note that this method is an alias of operator !=.
+   * @param theOther the ASCII string to compare with
+   * @returns true if strings are different, false otherwise
+   */
+  IsDifferent(theOther: TCollection_AsciiString): boolean;
+  /**
+   * Returns true if there are differences between this ASCII string and C string.
+   * @param theCString the C string to compare with
+   * @returns true if strings are different, false otherwise
+   */
+  IsDifferent(theCString: string): boolean;
+  /**
+   * Template method for comparing difference with string literals or char arrays.
+   * @returns true if strings are different, false otherwise
+   */
+  IsDifferent(theStringView: string): boolean;
+  /**
+   * Core implementation: Returns true if there are differences between this ASCII string and the string (pointer and length). This is the primary implementation that string_view and CString overloads redirect to.
+   * @param theString pointer to the string to compare with
+   * @param theLength length of the string to compare with
+   * @returns true if strings are different, false otherwise
+   */
+  IsDifferent(theString: string, theLength: number): boolean;
+  /**
+   * Returns TRUE if this string is 'ASCII' less than other.
+   * @param theOther the ASCII string to compare with
+   * @returns true if this string is lexicographically less than other
+   */
+  IsLess(theOther: TCollection_AsciiString): boolean;
+  /**
+   * Returns TRUE if this string is lexicographically less than C string.
+   * @param theCString the C string to compare with
+   * @returns true if this string is lexicographically less than C string
+   */
+  IsLess(theCString: string): boolean;
+  /**
+   * Template method for lexicographic comparison with string literals or char arrays.
+   * @returns true if this string is lexicographically less than literal
+   */
+  IsLess(theStringView: string): boolean;
+  /**
+   * Core implementation: Returns TRUE if this string is lexicographically less than the string (pointer and length). This is the primary implementation that all other IsLess overloads redirect to.
+   * @param theString pointer to the string to compare with
+   * @param theLength length of the string to compare with
+   * @returns true if this string is lexicographically less than the given string
+   */
+  IsLess(theString: string, theLength: number): boolean;
+  /**
+   * Returns TRUE if this string is 'ASCII' greater than other.
+   * @param theOther the ASCII string to compare with
+   * @returns true if this string is lexicographically greater than other
+   */
+  IsGreater(theOther: TCollection_AsciiString): boolean;
+  /**
+   * Returns TRUE if this string is lexicographically greater than C string.
+   * @param theCString the C string to compare with
+   * @returns true if this string is lexicographically greater than C string
+   */
+  IsGreater(theCString: string): boolean;
+  /**
+   * Template method for lexicographic greater comparison with string literals or char arrays.
+   * @returns true if this string is lexicographically greater than literal
+   */
+  IsGreater(theStringView: string): boolean;
+  /**
+   * Core implementation: Returns TRUE if this string is lexicographically greater than the string (pointer and length). This is the primary implementation that all other IsGreater overloads redirect to.
+   * @param theString pointer to the string to compare with
+   * @param theLength length of the string to compare with
+   * @returns true if this string is lexicographically greater than the given string
+   */
+  IsGreater(theString: string, theLength: number): boolean;
+  /**
+   * Determines whether the beginning of this string instance matches the specified string.
+   * @param theStartString the string to check for at the beginning
+   * @returns true if this string starts with theStartString
+   */
+  StartsWith(theStartString: TCollection_AsciiString): boolean;
+  /**
+   * Determines whether the beginning of this string matches the specified C string.
+   * @param theCString the C string to check for at the beginning
+   * @returns true if this string starts with theCString
+   */
+  StartsWith(theCString: string): boolean;
+  /**
+   * Determines whether the beginning of this string instance matches the specified string.
+   * @param theStartString the string to check for at the beginning
+   * @returns true if this string starts with theStartString
+   */
+  StartsWith(theStartString: string): boolean;
+  /**
+   * Core implementation: Determines whether the beginning of this string instance matches the specified string (pointer and length).
+   * @param theStartString pointer to the string to check for at the beginning
+   * @param theStartLength length of the string to check for
+   * @returns true if this string starts with theStartString
+   */
+  StartsWith(theStartString: string, theStartLength: number): boolean;
+  /**
+   * Determines whether the end of this string instance matches the specified string.
+   * @param theEndString the string to check for at the end
+   * @returns true if this string ends with theEndString
+   */
+  EndsWith(theEndString: TCollection_AsciiString): boolean;
+  /**
+   * Determines whether the end of this string instance matches the specified string.
+   * @param theEndString the string to check for at the end
+   * @returns true if this string ends with theEndString
+   */
+  EndsWith(theEndString: string): boolean;
+  /**
+   * Core implementation: Determines whether the end of this string instance matches the specified string (pointer and length).
+   * @param theEndString pointer to the string to check for at the end
+   * @param theEndLength length of the string to check for
+   * @returns true if this string ends with theEndString
+   */
+  EndsWith(theEndString: string, theEndLength: number): boolean;
+  /**
+   * Converts a AsciiString containing a numeric expression to an Integer.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("215"); intanInt=aString.IntegerValue(); //Result:anInt==215
+   * ```
+   * @returns the integer value of the string
+   */
+  IntegerValue(): number;
+  /**
+   * Returns True if the AsciiString contains an integer value. Note: an integer value is considered to be a real value as well.
+   * @returns true if string represents an integer value
+   */
+  IsIntegerValue(): boolean;
+  /**
+   * Returns True if the AsciiString starts with some characters that can be interpreted as integer or real value.
+   * @param theToCheckFull when TRUE, checks if entire string defines a real value; otherwise checks if string starts with a real value Note: an integer value is considered to be a real value as well.
+   * @returns true if string represents a real value
+   */
+  IsRealValue(theToCheckFull?: boolean): boolean;
+  /**
+   * Returns True if the AsciiString contains only ASCII characters between ' ' and '~'. This means no control character and no extended ASCII code.
+   * @returns true if string contains only ASCII characters
+   */
+  IsAscii(): boolean;
+  /**
+   * Removes all space characters in the beginning of the string.
+   */
+  LeftAdjust(): void;
+  /**
+   * left justify Length becomes equal to Width and the new characters are equal to Filler. If Width < Length nothing happens. Raises an exception if Width is less than zero.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("abcdef"); aString.LeftJustify(9,''); //Result:aString=="abcdef"
+   * ```
+   * @param theWidth the desired width
+   * @param theFiller the character to fill with
+   */
+  LeftJustify(theWidth: number, theFiller: string): void;
+  /**
+   * Returns number of characters in this string. This is the same functionality as 'strlen' in C.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringanAlphabet("abcdef"); intaLength=anAlphabet.Length(); //Result:aLength==6
+   * ```
+   *
+   * - 1 is the position of the first character in this string.
+   * - The length of this string gives the position of its last character.
+   * - Positions less than or equal to zero, or greater than the length of this string are invalid in functions which identify a character of this string by its position.
+   * @returns the number of characters in the string
+   */
+  Length(): number;
+  /**
+   * Returns an index in this string of the first occurrence of the string S in this string from the starting index FromIndex to the ending index ToIndex returns zero if failure Raises an exception if FromIndex or ToIndex is out of range.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("aabAaAa"); TCollection_AsciiStringaSearchString("Aa"); intanIndex=aString.Location(aSearchString,1,7); //Result:anIndex==4
+   * ```
+   * @param theOther the string to search for
+   * @param theFromIndex the starting index for search
+   * @param theToIndex the ending index for search
+   * @returns the index of first occurrence, or 0 if not found
+   */
+  Location(theOther: TCollection_AsciiString, theFromIndex: number, theToIndex: number): number;
+  /**
+   * Returns the index of the nth occurrence of the character C in this string from the starting index FromIndex to the ending index ToIndex. Returns zero if failure. Raises an exception if FromIndex or ToIndex is out of range.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("aabAa"); intanIndex=aString.Location(3,'a',1,5); //Result:anIndex==5
+   * ```
+   * @param theN the occurrence number to find
+   * @param theC the character to search for
+   * @param theFromIndex the starting index for search
+   * @param theToIndex the ending index for search
+   * @returns the index of the nth occurrence, or 0 if not found
+   */
+  Location(theN: number, theC: string, theFromIndex: number, theToIndex: number): number;
+  /**
+   * Converts this string to its lower-case equivalent.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("HelloDolly"); aString.UpperCase(); //Result:aString=="HELLODOLLY" aString.LowerCase(); //Result:aString=="hellodolly"
+   * ```
+   */
+  LowerCase(): void;
+  /**
+   * Inserts the string other at the beginning of this ASCII string.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringanAlphabet("cde"); TCollection_AsciiStringaBegin("ab"); anAlphabet.Prepend(aBegin); //Result:anAlphabet=="abcde"
+   * ```
+   * @param theOther the string to prepend
+   */
+  Prepend(theOther: TCollection_AsciiString): void;
+  /**
+   * Converts an AsciiString containing a numeric expression to a Real.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString1("215"); doubleaReal1=aString1.RealValue(); //Result:aReal1==215.0 TCollection_AsciiStringaString2("3.14159267"); doubleaReal2=aString2.RealValue(); //Result:aReal2==3.14159267
+   * ```
+   * @returns the real value of the string
+   */
+  RealValue(): number;
+  /**
+   * Remove all the occurrences of the character C in the string.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("HellLLo"); aString.RemoveAll('L',true); //Result:aString=="Hello"
+   * ```
+   * @param theC the character to remove
+   * @param theCaseSensitive flag indicating case sensitivity
+   */
+  RemoveAll(theC: string, theCaseSensitive: boolean): void;
+  /**
+   * Removes every what characters from this string.
+   * @param theWhat the character to remove
+   */
+  RemoveAll(theWhat: string): void;
+  /**
+   * Erases ahowmany characters from position where, where included.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Hello"); aString.Remove(2,2);//erases2charactersfromposition2 //Result:aString=="Hlo"
+   * ```
+   * @param theWhere the position to start erasing from
+   * @param theHowMany the number of characters to erase
+   */
+  Remove(theWhere: number, theHowMany?: number): void;
+  /**
+   * Removes all space characters at the end of the string.
+   */
+  RightAdjust(): void;
+  /**
+   * Right justify. Length becomes equal to Width and the new characters are equal to Filler. if Width < Length nothing happens. Raises an exception if Width is less than zero.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("abcdef"); aString.RightJustify(9,''); //Result:aString=="abcdef"
+   * ```
+   * @param theWidth the desired width
+   * @param theFiller the character to fill with
+   */
+  RightJustify(theWidth: number, theFiller: string): void;
+  /**
+   * Searches an AsciiString in this string from the beginning and returns position of first item what matching. It returns -1 if not found.
+   * @param theWhat the ASCII string to search for
+   * @returns the position of first match, or -1 if not found
+   */
+  Search(theWhat: TCollection_AsciiString): number;
+  /**
+   * Searches a C string in this string from the beginning.
+   * @param theCString the C string to search for
+   * @returns the position of first match, or -1 if not found
+   */
+  Search(theCString: string): number;
+  /**
+   * Searches an AsciiString in this string from the beginning and returns position of first item what matching. It returns -1 if not found.
+   * @param theWhat the ASCII string to search for
+   * @returns the position of first match, or -1 if not found
+   */
+  Search(theWhat: string): number;
+  /**
+   * Core implementation: Searches a string (pointer and length) in this string from the beginning and returns position of first item matching. It returns -1 if not found.
+   * @param theWhat pointer to the string to search for
+   * @param theWhatLength length of the string to search for
+   * @returns the position of first match, or -1 if not found
+   */
+  Search(theWhat: string, theWhatLength: number): number;
+  /**
+   * Searches a AsciiString in another AsciiString from the end and returns position of first item what matching. It returns -1 if not found.
+   * @param theWhat the ASCII string to search for
+   * @returns the position of first match from end, or -1 if not found
+   */
+  SearchFromEnd(theWhat: TCollection_AsciiString): number;
+  /**
+   * Searches a C string in this string from the end.
+   * @param theCString the C string to search for
+   * @returns the position of first match from end, or -1 if not found
+   */
+  SearchFromEnd(theCString: string): number;
+  /**
+   * Searches a AsciiString in another AsciiString from the end and returns position of first item what matching. It returns -1 if not found.
+   * @param theWhat the ASCII string to search for
+   * @returns the position of first match from end, or -1 if not found
+   */
+  SearchFromEnd(theWhat: string): number;
+  /**
+   * Core implementation: Searches a string (pointer and length) in this string from the end and returns position of first item matching. It returns -1 if not found.
+   * @param theWhat pointer to the string to search for
+   * @param theWhatLength length of the string to search for
+   * @returns the position of first match from end, or -1 if not found
+   */
+  SearchFromEnd(theWhat: string, theWhatLength: number): number;
+  /**
+   * Replaces one character in the AsciiString at position where. If where is less than zero or greater than the length of this string an exception is raised.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Garbake"); aString.SetValue(6,'g'); //Result:aString=="Garbage"
+   * ```
+   * @param theWhere the position to replace at
+   * @param theWhat the character to replace with
+   */
+  SetValue(theWhere: number, theWhat: string): void;
+  /**
+   * Replaces a part of this string by another AsciiString.
+   * @param theWhere the position to start replacement
+   * @param theWhat the ASCII string to replace with
+   */
+  SetValue(theWhere: number, theWhat: TCollection_AsciiString): void;
+  /**
+   * Replaces a part of this ASCII string with a C string.
+   * @param theWhere position to start replacement
+   * @param theCString the C string to replace with
+   */
+  SetValue(theWhere: number, theCString: string): void;
+  /**
+   * Replaces a part of this ASCII string with a C string.
+   * @param theWhere position to start replacement
+   */
+  SetValue(theWhere: number, theStringView: string): void;
+  /**
+   * Core implementation: Replaces a part of this string with a string (pointer and length). This is the primary implementation that all other SetValue string overloads redirect to.
+   * @param theWhere position to start replacement
+   * @param theString pointer to the string to replace with
+   * @param theLength length of the string to replace with
+   */
+  SetValue(theWhere: number, theString: string, theLength: number): void;
+  /**
+   * Splits a AsciiString into two sub-strings.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("abcdefg"); TCollection_AsciiStringaSecondPart=aString.Split(3); //Result:aString=="abc"andaSecondPart=="defg"
+   * ```
+   * @param theWhere the position to split at
+   * @returns the second part of the split string
+   */
+  Split(theWhere: number): TCollection_AsciiString;
+  /**
+   * Creation of a sub-string of this string. The sub-string starts to the index Fromindex and ends to the index ToIndex. Raises an exception if ToIndex or FromIndex is out of bounds.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("abcdefg"); TCollection_AsciiStringaSubString=aString.SubString(3,6); //Result:aSubString=="cdef"
+   * ```
+   * @param theFromIndex the starting index
+   * @param theToIndex the ending index
+   * @returns the substring from FromIndex to ToIndex
+   */
+  SubString(theFromIndex: number, theToIndex: number): TCollection_AsciiString;
+  /**
+   * Returns pointer to AsciiString (char *). This is useful for some casual manipulations. Warning: Because this "char *" is 'const', you can't modify its contents.
+   * @returns the C string representation
+   */
+  ToCString(): string;
+  /**
+   * Extracts whichone token from this string. By default, the separators is set to space and tabulation. By default, the token extracted is the first one (whichone = 1). separators contains all separators you need. If no token indexed by whichone is found, it returns empty AsciiString.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Thisisamessage"); TCollection_AsciiStringaToken1=aString.Token(); //Result:aToken1=="This" TCollection_AsciiStringaToken2=aString.Token("",4); //Result:aToken2=="message" TCollection_AsciiStringaToken3=aString.Token("",2); //Result:aToken3=="is" TCollection_AsciiStringaToken4=aString.Token("",9); //Result:aToken4=="" TCollection_AsciiStringbString("1234;test:message,value"); TCollection_AsciiStringbToken1=bString.Token(";:,",4); //Result:bToken1=="value" TCollection_AsciiStringbToken2=bString.Token(";:,",2); //Result:bToken2=="test"
+   * ```
+   * @param theSeparators the separator characters
+   * @param theWhichOne the token number to extract
+   */
+  Token(theSeparators?: string, theWhichOne?: number): TCollection_AsciiString;
+  /**
+   * Truncates this string to ahowmany characters.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("HelloDolly"); aString.Trunc(3); //Result:aString=="Hel"
+   * ```
+   * @param theHowMany the number of characters to keep
+   */
+  Trunc(theHowMany: number): void;
+  /**
+   * Converts this string to its upper-case equivalent.
+   */
+  UpperCase(): void;
+  /**
+   * Length of the string ignoring all spaces (' ') and the control character at the end.
+   * @returns the useful length of the string
+   */
+  UsefullLength(): number;
+  /**
+   * Returns character at position where in this string. If where is less than zero or greater than the length of this string, an exception is raised.
+   *
+   * Example:
+   *
+   * ```
+   * TCollection_AsciiStringaString("Hello"); charaChar=aString.Value(2); //Result:aChar=='e'
+   * ```
+   * @param theWhere the position to get character from
+   * @returns the character at the specified position
+   */
+  Value(theWhere: number): string;
+  /**
+   * Computes a hash code for the given ASCII string Returns the same integer value as the hash function for {@link TCollection_ExtendedString | `TCollection_ExtendedString`}.
+   * @returns a computed hash code
+   */
+  HashCode(): number;
+  /**
+   * Returns a const reference to a single shared empty string instance. This method provides access to a static empty string to avoid creating temporary empty strings. Use this method instead of constructing empty strings when you need a const reference.
+   *
+   * Example:
+   *
+   * ```
+   * constTCollection_AsciiString&anEmptyStr=TCollection_AsciiString::EmptyString(); //UseanEmptyStrinsteadofTCollection_AsciiString()
+   * ```
+   * @returns const reference to static empty string
+   */
+  static EmptyString(): TCollection_AsciiString;
+  /**
+   * Returns True if the strings contain same characters.
+   * @param theString1 first string to compare
+   * @param theString2 second string to compare
+   * @param theIsCaseSensitive flag indicating case sensitivity
+   * @returns true if strings contain same characters
+   */
+  static IsSameString(theString1: TCollection_AsciiString, theString2: TCollection_AsciiString, theIsCaseSensitive: boolean): boolean;
+  /**
+   * Returns True if the string and C string contain same characters.
+   * @param theString1 first string to compare
+   * @param theCString second C string to compare
+   * @param theIsCaseSensitive flag indicating case sensitivity
+   * @returns true if strings contain same characters
+   */
+  static IsSameString(theString1: TCollection_AsciiString, theCString: string, theIsCaseSensitive: boolean): boolean;
+  /**
+   * Returns True if the C string and string contain same characters.
+   * @param theCString first C string to compare
+   * @param theString2 second string to compare
+   * @param theIsCaseSensitive flag indicating case sensitivity
+   * @returns true if strings contain same characters
+   */
+  static IsSameString(theCString: string, theString2: TCollection_AsciiString, theIsCaseSensitive: boolean): boolean;
+  /**
+   * Returns True if the string and C string contain same characters.
+   * @param theString1 first string to compare
+   * @param theIsCaseSensitive flag indicating case sensitivity
+   * @returns true if strings contain same characters
+   */
+  static IsSameString(theString1: TCollection_AsciiString, theStringView: string, theIsCaseSensitive: boolean): boolean;
+  /**
+   * Returns True if the C string and string contain same characters.
+   * @param theString2 second string to compare
+   * @param theIsCaseSensitive flag indicating case sensitivity
+   * @returns true if strings contain same characters
+   */
+  static IsSameString(theStringView: string, theString2: TCollection_AsciiString, theIsCaseSensitive: boolean): boolean;
+  /**
+   * Returns True if the two C strings contain same characters.
+   * @param theCString1 first C string to compare
+   * @param theCString2 second C string to compare
+   * @param theIsCaseSensitive flag indicating case sensitivity
+   * @returns true if strings contain same characters
+   */
+  static IsSameString(theCString1: string, theCString2: string, theIsCaseSensitive: boolean): boolean;
+  /**
+   * Returns True if the two C strings contain same characters.
+   * @param theIsCaseSensitive flag indicating case sensitivity
+   * @returns true if strings contain same characters
+   */
+  static IsSameString(theStringView1: string, theStringView2: string, theIsCaseSensitive: boolean): boolean;
+  /**
+   * Core implementation: Returns True if the two strings (pointer and length) contain same characters. This is the primary implementation that all other IsSameString overloads redirect to.
+   * @param theString1 pointer to first string to compare
+   * @param theLength1 length of first string
+   * @param theString2 pointer to second string to compare
+   * @param theLength2 length of second string
+   * @param theIsCaseSensitive flag indicating case sensitivity
+   * @returns true if strings contain same characters
+   */
+  static IsSameString(theString1: string, theLength1: number, theString2: string, theLength2: number, theIsCaseSensitive: boolean): boolean;
   /** Releases the C++ object. The caller must ensure no further access. */
   delete(): void;
   [Symbol.dispose](): void;
@@ -9522,7 +10769,7 @@ declare class TCollection_ExtendedString {
    * @param theString the ASCII string to convert
    * @param theIsMultiByte flag indicating UTF-8 coding
    */
-  constructor(theString: unknown, theIsMultiByte?: boolean);
+  constructor(theString: TCollection_AsciiString, theIsMultiByte?: boolean);
   /**
    * Appends the other extended string to this extended string. Note that this method is an alias of operator +=.
    *
@@ -26485,48 +27732,48 @@ declare class NCollection_DataMap_TCollection_AsciiString_TCollection_AsciiStrin
    * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
    * @returns true if Key was not bound already
    */
-  Bind(theKey: unknown, theItem: unknown): boolean;
+  Bind(theKey: TCollection_AsciiString, theItem: TCollection_AsciiString): boolean;
   /**
    * Bound binds Item to Key in map.
    * @param theKey key to add/update
    * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
    * @returns pointer to modifiable Item
    */
-  Bound(theKey: unknown, theItem: unknown): unknown;
+  Bound(theKey: TCollection_AsciiString, theItem: TCollection_AsciiString): TCollection_AsciiString;
   /**
    * TryBind binds Item to Key in map only if Key is not yet bound.
    * @param theKey key to add
    * @param theItem item to bind if Key is not yet bound
    * @returns true if Key was newly bound, false if Key already existed (no replacement)
    */
-  TryBind(theKey: unknown, theItem: unknown): boolean;
+  TryBind(theKey: TCollection_AsciiString, theItem: TCollection_AsciiString): boolean;
   /**
    * TryBound binds Item to Key in map only if Key is not yet bound.
    * @param theKey key to add
    * @param theItem item to bind if Key is not yet bound
    * @returns reference to existing or newly bound Item
    */
-  TryBound(theKey: unknown, theItem: unknown): unknown;
+  TryBound(theKey: TCollection_AsciiString, theItem: TCollection_AsciiString): TCollection_AsciiString;
   /**
    * IsBound.
    */
-  IsBound(theKey: unknown): boolean;
+  IsBound(theKey: TCollection_AsciiString): boolean;
   /**
    * UnBind removes Item Key pair from map.
    */
-  UnBind(theKey: unknown): boolean;
+  UnBind(theKey: TCollection_AsciiString): boolean;
   /**
    * Seek returns pointer to Item by Key. Returns NULL is Key was not bound.
    */
-  Seek(theKey: unknown): unknown;
+  Seek(theKey: TCollection_AsciiString): TCollection_AsciiString;
   /**
    * ChangeSeek returns modifiable pointer to Item by Key. Returns NULL is Key was not bound.
    */
-  ChangeSeek(theKey: unknown): unknown;
+  ChangeSeek(theKey: TCollection_AsciiString): TCollection_AsciiString;
   /**
    * ChangeFind returns modifiable Item by Key. Raises if Key was not bound.
    */
-  ChangeFind(theKey: unknown): unknown;
+  ChangeFind(theKey: TCollection_AsciiString): TCollection_AsciiString;
   /**
    * Clear data. If doReleaseMemory is false then the table of buckets is not released and will be reused.
    */
@@ -26592,48 +27839,48 @@ declare class NCollection_DataMap_TCollection_AsciiString_handle_STEPCAFControl_
    * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
    * @returns true if Key was not bound already
    */
-  Bind(theKey: unknown, theItem: unknown): boolean;
+  Bind(theKey: TCollection_AsciiString, theItem: unknown): boolean;
   /**
    * Bound binds Item to Key in map.
    * @param theKey key to add/update
    * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
    * @returns pointer to modifiable Item
    */
-  Bound(theKey: unknown, theItem: unknown): unknown;
+  Bound(theKey: TCollection_AsciiString, theItem: unknown): unknown;
   /**
    * TryBind binds Item to Key in map only if Key is not yet bound.
    * @param theKey key to add
    * @param theItem item to bind if Key is not yet bound
    * @returns true if Key was newly bound, false if Key already existed (no replacement)
    */
-  TryBind(theKey: unknown, theItem: unknown): boolean;
+  TryBind(theKey: TCollection_AsciiString, theItem: unknown): boolean;
   /**
    * TryBound binds Item to Key in map only if Key is not yet bound.
    * @param theKey key to add
    * @param theItem item to bind if Key is not yet bound
    * @returns reference to existing or newly bound Item
    */
-  TryBound(theKey: unknown, theItem: unknown): unknown;
+  TryBound(theKey: TCollection_AsciiString, theItem: unknown): unknown;
   /**
    * IsBound.
    */
-  IsBound(theKey: unknown): boolean;
+  IsBound(theKey: TCollection_AsciiString): boolean;
   /**
    * UnBind removes Item Key pair from map.
    */
-  UnBind(theKey: unknown): boolean;
+  UnBind(theKey: TCollection_AsciiString): boolean;
   /**
    * Seek returns pointer to Item by Key. Returns NULL is Key was not bound.
    */
-  Seek(theKey: unknown): unknown;
+  Seek(theKey: TCollection_AsciiString): unknown;
   /**
    * ChangeSeek returns modifiable pointer to Item by Key. Returns NULL is Key was not bound.
    */
-  ChangeSeek(theKey: unknown): unknown;
+  ChangeSeek(theKey: TCollection_AsciiString): unknown;
   /**
    * ChangeFind returns modifiable Item by Key. Raises if Key was not bound.
    */
-  ChangeFind(theKey: unknown): unknown;
+  ChangeFind(theKey: TCollection_AsciiString): unknown;
   /**
    * Clear data. If doReleaseMemory is false then the table of buckets is not released and will be reused.
    */
@@ -26699,48 +27946,48 @@ declare class NCollection_DataMap_TCollection_AsciiString_handle_Standard_Transi
    * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
    * @returns true if Key was not bound already
    */
-  Bind(theKey: unknown, theItem: Standard_Transient): boolean;
+  Bind(theKey: TCollection_AsciiString, theItem: Standard_Transient): boolean;
   /**
    * Bound binds Item to Key in map.
    * @param theKey key to add/update
    * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
    * @returns pointer to modifiable Item
    */
-  Bound(theKey: unknown, theItem: Standard_Transient): Standard_Transient;
+  Bound(theKey: TCollection_AsciiString, theItem: Standard_Transient): Standard_Transient;
   /**
    * TryBind binds Item to Key in map only if Key is not yet bound.
    * @param theKey key to add
    * @param theItem item to bind if Key is not yet bound
    * @returns true if Key was newly bound, false if Key already existed (no replacement)
    */
-  TryBind(theKey: unknown, theItem: Standard_Transient): boolean;
+  TryBind(theKey: TCollection_AsciiString, theItem: Standard_Transient): boolean;
   /**
    * TryBound binds Item to Key in map only if Key is not yet bound.
    * @param theKey key to add
    * @param theItem item to bind if Key is not yet bound
    * @returns reference to existing or newly bound Item
    */
-  TryBound(theKey: unknown, theItem: Standard_Transient): Standard_Transient;
+  TryBound(theKey: TCollection_AsciiString, theItem: Standard_Transient): Standard_Transient;
   /**
    * IsBound.
    */
-  IsBound(theKey: unknown): boolean;
+  IsBound(theKey: TCollection_AsciiString): boolean;
   /**
    * UnBind removes Item Key pair from map.
    */
-  UnBind(theKey: unknown): boolean;
+  UnBind(theKey: TCollection_AsciiString): boolean;
   /**
    * Seek returns pointer to Item by Key. Returns NULL is Key was not bound.
    */
-  Seek(theKey: unknown): Standard_Transient;
+  Seek(theKey: TCollection_AsciiString): Standard_Transient;
   /**
    * ChangeSeek returns modifiable pointer to Item by Key. Returns NULL is Key was not bound.
    */
-  ChangeSeek(theKey: unknown): Standard_Transient;
+  ChangeSeek(theKey: TCollection_AsciiString): Standard_Transient;
   /**
    * ChangeFind returns modifiable Item by Key. Raises if Key was not bound.
    */
-  ChangeFind(theKey: unknown): Standard_Transient;
+  ChangeFind(theKey: TCollection_AsciiString): Standard_Transient;
   /**
    * Clear data. If doReleaseMemory is false then the table of buckets is not released and will be reused.
    */
@@ -26806,48 +28053,48 @@ declare class NCollection_DataMap_TCollection_AsciiString_int {
    * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
    * @returns true if Key was not bound already
    */
-  Bind(theKey: unknown, theItem: number): boolean;
+  Bind(theKey: TCollection_AsciiString, theItem: number): boolean;
   /**
    * Bound binds Item to Key in map.
    * @param theKey key to add/update
    * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
    * @returns pointer to modifiable Item
    */
-  Bound(theKey: unknown, theItem: number): number;
+  Bound(theKey: TCollection_AsciiString, theItem: number): number;
   /**
    * TryBind binds Item to Key in map only if Key is not yet bound.
    * @param theKey key to add
    * @param theItem item to bind if Key is not yet bound
    * @returns true if Key was newly bound, false if Key already existed (no replacement)
    */
-  TryBind(theKey: unknown, theItem: number): boolean;
+  TryBind(theKey: TCollection_AsciiString, theItem: number): boolean;
   /**
    * TryBound binds Item to Key in map only if Key is not yet bound.
    * @param theKey key to add
    * @param theItem item to bind if Key is not yet bound
    * @returns reference to existing or newly bound Item
    */
-  TryBound(theKey: unknown, theItem: number): number;
+  TryBound(theKey: TCollection_AsciiString, theItem: number): number;
   /**
    * IsBound.
    */
-  IsBound(theKey: unknown): boolean;
+  IsBound(theKey: TCollection_AsciiString): boolean;
   /**
    * UnBind removes Item Key pair from map.
    */
-  UnBind(theKey: unknown): boolean;
+  UnBind(theKey: TCollection_AsciiString): boolean;
   /**
    * Seek returns pointer to Item by Key. Returns NULL is Key was not bound.
    */
-  Seek(theKey: unknown): number;
+  Seek(theKey: TCollection_AsciiString): number;
   /**
    * ChangeSeek returns modifiable pointer to Item by Key. Returns NULL is Key was not bound.
    */
-  ChangeSeek(theKey: unknown): number;
+  ChangeSeek(theKey: TCollection_AsciiString): number;
   /**
    * ChangeFind returns modifiable Item by Key. Raises if Key was not bound.
    */
-  ChangeFind(theKey: unknown): number;
+  ChangeFind(theKey: TCollection_AsciiString): number;
   /**
    * Clear data. If doReleaseMemory is false then the table of buckets is not released and will be reused.
    */
@@ -27940,6 +29187,113 @@ declare class NCollection_DataMap_TopoDS_Shape_NCollection_List_TopoDS_Shape_Top
  *
  * This analogy has its limit. aMap(aKey) = anItem can be done only if aKey was previously bound to an item in the map.
  */
+declare class NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher {
+  /**
+   * Empty Constructor.
+   */
+  constructor();
+  /**
+   * Copy constructor.
+   */
+  constructor(theOther: NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher);
+  /**
+   * Constructor.
+   */
+  constructor(theNbBuckets: number, theAllocator?: unknown);
+  /**
+   * Constructor with custom hasher (copy).
+   * @param theHasher custom hasher instance
+   * @param theNbBuckets initial number of buckets
+   * @param theAllocator custom memory allocator
+   */
+  constructor(theHasher: unknown, theNbBuckets?: number, theAllocator?: unknown);
+  /**
+   * Exchange the content of two maps without re-allocations. Notice that allocators will be swapped as well!
+   * @param theOther Mutated in place; read the updated value from this argument after the call.
+   */
+  Exchange(theOther: NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher): void;
+  /**
+   * Returns const reference to the hasher.
+   */
+  GetHasher(): unknown;
+  /**
+   * Assignment. This method does not change the internal allocator.
+   */
+  Assign(theOther: NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher): NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher;
+  /**
+   * ReSize.
+   */
+  ReSize(N: number): void;
+  /**
+   * Bind binds Item to Key in map.
+   * @param theKey key to add/update
+   * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
+   * @returns true if Key was not bound already
+   */
+  Bind(theKey: TopoDS_Shape, theItem: TDF_Label): boolean;
+  /**
+   * Bound binds Item to Key in map.
+   * @param theKey key to add/update
+   * @param theItem new item; overrides value previously bound to the key (uses destroy+reconstruct)
+   * @returns pointer to modifiable Item
+   */
+  Bound(theKey: TopoDS_Shape, theItem: TDF_Label): TDF_Label;
+  /**
+   * TryBind binds Item to Key in map only if Key is not yet bound.
+   * @param theKey key to add
+   * @param theItem item to bind if Key is not yet bound
+   * @returns true if Key was newly bound, false if Key already existed (no replacement)
+   */
+  TryBind(theKey: TopoDS_Shape, theItem: TDF_Label): boolean;
+  /**
+   * TryBound binds Item to Key in map only if Key is not yet bound.
+   * @param theKey key to add
+   * @param theItem item to bind if Key is not yet bound
+   * @returns reference to existing or newly bound Item
+   */
+  TryBound(theKey: TopoDS_Shape, theItem: TDF_Label): TDF_Label;
+  /**
+   * IsBound.
+   */
+  IsBound(theKey: TopoDS_Shape): boolean;
+  /**
+   * UnBind removes Item Key pair from map.
+   */
+  UnBind(theKey: TopoDS_Shape): boolean;
+  /**
+   * Seek returns pointer to Item by Key. Returns NULL is Key was not bound.
+   */
+  Seek(theKey: TopoDS_Shape): TDF_Label;
+  /**
+   * ChangeSeek returns modifiable pointer to Item by Key. Returns NULL is Key was not bound.
+   */
+  ChangeSeek(theKey: TopoDS_Shape): TDF_Label;
+  /**
+   * ChangeFind returns modifiable Item by Key. Raises if Key was not bound.
+   */
+  ChangeFind(theKey: TopoDS_Shape): TDF_Label;
+  /**
+   * Clear data. If doReleaseMemory is false then the table of buckets is not released and will be reused.
+   */
+  Clear(doReleaseMemory: boolean): void;
+  /**
+   * Clear data and reset allocator.
+   */
+  Clear(theAllocator: unknown): void;
+  /** Releases the C++ object. The caller must ensure no further access. */
+  delete(): void;
+  [Symbol.dispose](): void;
+}
+
+/**
+ * Purpose: The DataMap is a Map to store keys with associated Items. See Map from NCollection for a discussion about the number of buckets.
+ *
+ * The DataMap can be seen as an extended array where the Keys are the indices. For this reason the operator () is defined on DataMap to fetch an Item from a Key. So the following syntax can be used :
+ *
+ * anItem = aMap(aKey); aMap(aKey) = anItem;
+ *
+ * This analogy has its limit. aMap(aKey) = anItem can be done only if aKey was previously bound to an item in the map.
+ */
 declare class NCollection_DataMap_TopoDS_Shape_TopoDS_Shape_TopTools_ShapeMapHasher {
   /**
    * Empty Constructor.
@@ -28806,7 +30160,7 @@ declare class NCollection_HSequence_TCollection_AsciiString {
    * Append single item.
    * @param theItem the item to append
    */
-  Append(theItem: unknown): void;
+  Append(theItem: TCollection_AsciiString): void;
   /**
    * Append another sequence.
    * @param theSequence the sequence to append
@@ -30629,7 +31983,7 @@ declare class NCollection_Map_handle_TDF_Attribute {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_Extrema_POnCurv2d {
+declare class NCollection_Sequence_Extrema_POnCurv2d extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -30764,7 +32118,7 @@ declare class NCollection_Sequence_Extrema_POnCurv2d {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_HLRBRep_ShapeBounds {
+declare class NCollection_Sequence_HLRBRep_ShapeBounds extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -30899,7 +32253,7 @@ declare class NCollection_Sequence_HLRBRep_ShapeBounds {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_IntRes2d_IntersectionPoint {
+declare class NCollection_Sequence_IntRes2d_IntersectionPoint extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -31034,7 +32388,7 @@ declare class NCollection_Sequence_IntRes2d_IntersectionPoint {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_TCollection_AsciiString {
+declare class NCollection_Sequence_TCollection_AsciiString extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -31089,7 +32443,7 @@ declare class NCollection_Sequence_TCollection_AsciiString {
   /**
    * Append one item.
    */
-  Append(theItem: unknown): void;
+  Append(theItem: TCollection_AsciiString): void;
   /**
    * Append one item.
    * @param theSeq Mutated in place; read the updated value from this argument after the call.
@@ -31098,7 +32452,7 @@ declare class NCollection_Sequence_TCollection_AsciiString {
   /**
    * Prepend one item.
    */
-  Prepend(theItem: unknown): void;
+  Prepend(theItem: TCollection_AsciiString): void;
   /**
    * Prepend one item.
    * @param theSeq Mutated in place; read the updated value from this argument after the call.
@@ -31107,7 +32461,7 @@ declare class NCollection_Sequence_TCollection_AsciiString {
   /**
    * InsertBefore theIndex theItem.
    */
-  InsertBefore(theIndex: number, theItem: unknown): void;
+  InsertBefore(theIndex: number, theItem: TCollection_AsciiString): void;
   InsertBefore(theIndex: number, theSeq: NCollection_Sequence_TCollection_AsciiString): void;
   /**
    * InsertAfter the position of iterator.
@@ -31117,7 +32471,7 @@ declare class NCollection_Sequence_TCollection_AsciiString {
   /**
    * InsertAfter the position of iterator.
    */
-  InsertAfter(theIndex: number, theItem: unknown): void;
+  InsertAfter(theIndex: number, theItem: TCollection_AsciiString): void;
   /**
    * Split in two sequences.
    * @param theSeq Mutated in place; read the updated value from this argument after the call.
@@ -31126,41 +32480,41 @@ declare class NCollection_Sequence_TCollection_AsciiString {
   /**
    * First item access.
    */
-  First(): unknown;
+  First(): TCollection_AsciiString;
   /**
    * First item access.
    */
-  ChangeFirst(): unknown;
+  ChangeFirst(): TCollection_AsciiString;
   /**
    * Last item access.
    */
-  Last(): unknown;
+  Last(): TCollection_AsciiString;
   /**
    * Last item access.
    */
-  ChangeLast(): unknown;
+  ChangeLast(): TCollection_AsciiString;
   /**
    * Constant item access by theIndex.
    */
-  Value(theIndex: number): unknown;
+  Value(theIndex: number): TCollection_AsciiString;
   /**
    * Variable item access by theIndex.
    */
-  ChangeValue(theIndex: number): unknown;
+  ChangeValue(theIndex: number): TCollection_AsciiString;
   /**
    * Set item value by theIndex.
    */
-  SetValue(theIndex: number, theItem: unknown): void;
+  SetValue(theIndex: number, theItem: TCollection_AsciiString): void;
   /**
    * 0-based checked access independent of `Lower()`/Upper().
    * @param theIndex 0-based index in [0, `Size()`-1]
    */
-  At(theIndex: number): unknown;
+  At(theIndex: number): TCollection_AsciiString;
   /**
    * 0-based checked mutable access independent of `Lower()`/Upper().
    * @param theIndex 0-based index in [0, `Size()`-1]
    */
-  ChangeAt(theIndex: number): unknown;
+  ChangeAt(theIndex: number): TCollection_AsciiString;
   /** Releases the C++ object. The caller must ensure no further access. */
   delete(): void;
   [Symbol.dispose](): void;
@@ -31169,7 +32523,7 @@ declare class NCollection_Sequence_TCollection_AsciiString {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_TCollection_ExtendedString {
+declare class NCollection_Sequence_TCollection_ExtendedString extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -31304,7 +32658,7 @@ declare class NCollection_Sequence_TCollection_ExtendedString {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_TDF_Label {
+declare class NCollection_Sequence_TDF_Label extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -31439,7 +32793,7 @@ declare class NCollection_Sequence_TDF_Label {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_TopoDS_Shape {
+declare class NCollection_Sequence_TopoDS_Shape extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -31574,7 +32928,7 @@ declare class NCollection_Sequence_TopoDS_Shape {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_double {
+declare class NCollection_Sequence_double extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -31709,7 +33063,7 @@ declare class NCollection_Sequence_double {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_gp_Pnt {
+declare class NCollection_Sequence_gp_Pnt extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -31844,7 +33198,7 @@ declare class NCollection_Sequence_gp_Pnt {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_gp_Pnt2d {
+declare class NCollection_Sequence_gp_Pnt2d extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -31979,7 +33333,7 @@ declare class NCollection_Sequence_gp_Pnt2d {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_handle_Geom_Curve {
+declare class NCollection_Sequence_handle_Geom_Curve extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -32114,7 +33468,7 @@ declare class NCollection_Sequence_handle_Geom_Curve {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_handle_Standard_Transient {
+declare class NCollection_Sequence_handle_Standard_Transient extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -32249,7 +33603,7 @@ declare class NCollection_Sequence_handle_Standard_Transient {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_handle_TCollection_HAsciiString {
+declare class NCollection_Sequence_handle_TCollection_HAsciiString extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -32384,7 +33738,7 @@ declare class NCollection_Sequence_handle_TCollection_HAsciiString {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_handle_TDF_Attribute {
+declare class NCollection_Sequence_handle_TDF_Attribute extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -32519,7 +33873,7 @@ declare class NCollection_Sequence_handle_TDF_Attribute {
 /**
  * Purpose: Definition of a sequence of elements indexed by an Integer in range of 1..n
  */
-declare class NCollection_Sequence_int {
+declare class NCollection_Sequence_int extends NCollection_BaseSequence {
   /**
    * Empty constructor.
    */
@@ -33491,6 +34845,7 @@ type TopTools_IndexedMapOfShape = NCollection_IndexedMap_TopoDS_Shape_TopTools_S
 type TopTools_ListOfShape = NCollection_List_TopoDS_Shape;
 type TopTools_MapOfShape = NCollection_Map_TopoDS_Shape_TopTools_ShapeMapHasher;
 type TopTools_SequenceOfShape = NCollection_Sequence_TopoDS_Shape;
+type XCAFDoc_DataMapOfShapeLabel = NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher;
 type XSControl_WorkSessionMap = NCollection_DataMap_TCollection_AsciiString_handle_Standard_Transient;
 
 export type { Adaptor2d_Curve2d };
@@ -33692,6 +35047,7 @@ export type { NCollection_Array1_unsignedchar };
 export type { NCollection_Array2_double };
 export type { NCollection_Array2_gp_Pnt };
 export type { NCollection_BaseList };
+export type { NCollection_BaseSequence };
 export type { NCollection_DataMap_TCollection_AsciiString_TCollection_AsciiString };
 export type { NCollection_DataMap_TCollection_AsciiString_handle_STEPCAFControl_ExternFile };
 export type { NCollection_DataMap_TCollection_AsciiString_handle_Standard_Transient };
@@ -33707,6 +35063,7 @@ export type { NCollection_DataMap_TCollection_ExtendedString_unsignedchar };
 export type { NCollection_DataMap_TDF_Label_TDF_Label };
 export type { NCollection_DataMap_TopoDS_Shape_BRepTopAdaptor_Tool_TopTools_ShapeMapHasher };
 export type { NCollection_DataMap_TopoDS_Shape_NCollection_List_TopoDS_Shape_TopTools_ShapeMapHasher };
+export type { NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher };
 export type { NCollection_DataMap_TopoDS_Shape_TopTools_ListOfShape_TopTools_ShapeMapHasher };
 export type { NCollection_DataMap_TopoDS_Shape_TopoDS_Shape_TopTools_ShapeMapHasher };
 export type { NCollection_DataMap_handle_TDF_Attribute_handle_TDF_Attribute };
@@ -33781,6 +35138,7 @@ export type { ReplicadMeshData };
 export type { ReplicadMeshExtractor };
 export type { ReplicadShapeCaster };
 export type { ReplicadShapeHasher };
+export type { STEPCAFControl_Reader };
 export type { STEPCAFControl_Writer };
 export type { STEPControl_Reader };
 export type { STEPControl_StepModelType };
@@ -33792,6 +35150,7 @@ export type { ShapeFix_Solid };
 export type { ShapeFix_Wire };
 export type { ShapeUpgrade_UnifySameDomain };
 export type { Standard_Failure };
+export type { Standard_GUID };
 export type { Standard_Transient };
 export type { StepData_StepModel };
 export type { StlAPI };
@@ -33833,6 +35192,7 @@ export type { TColgp_HArray1OfPnt };
 export type { TColgp_HArray1OfPnt2d };
 export type { TColgp_SequenceOfPnt };
 export type { TColgp_SequenceOfPnt2d };
+export type { TCollection_AsciiString };
 export type { TCollection_ExtendedString };
 export type { TDF_Attribute };
 export type { TDF_AttributeDeltaList };
@@ -33875,6 +35235,7 @@ export type { TopoDS_Vertex };
 export type { TopoDS_Wire };
 export type { XCAFDoc_ColorTool };
 export type { XCAFDoc_ColorType };
+export type { XCAFDoc_DataMapOfShapeLabel };
 export type { XCAFDoc_DocumentTool };
 export type { XCAFDoc_LengthUnit };
 export type { XCAFDoc_ShapeTool };
@@ -33935,6 +35296,7 @@ export type OpenCascadeInstance = {
   TDataStd_GenericExtString: typeof TDataStd_GenericExtString;
   TDataStd_Name: typeof TDataStd_Name;
   TDocStd_Document: typeof TDocStd_Document;
+  STEPCAFControl_Reader: typeof STEPCAFControl_Reader;
   STEPCAFControl_Writer: typeof STEPCAFControl_Writer;
   STEPControl_Reader: typeof STEPControl_Reader;
   STEPControl_StepModelType: typeof STEPControl_StepModelType;
@@ -33997,12 +35359,15 @@ export type OpenCascadeInstance = {
   gp_XYZ: typeof gp_XYZ;
   Message_ProgressRange: typeof Message_ProgressRange;
   NCollection_BaseList: typeof NCollection_BaseList;
+  NCollection_BaseSequence: typeof NCollection_BaseSequence;
   OSD_ThreadPool: typeof OSD_ThreadPool;
   Precision: typeof Precision;
   Quantity_Color: typeof Quantity_Color;
   Quantity_ColorRGBA: typeof Quantity_ColorRGBA;
   Standard_Failure: typeof Standard_Failure;
+  Standard_GUID: typeof Standard_GUID;
   Standard_Transient: typeof Standard_Transient;
+  TCollection_AsciiString: typeof TCollection_AsciiString;
   TCollection_ExtendedString: typeof TCollection_ExtendedString;
   BOPAlgo_GlueEnum: typeof BOPAlgo_GlueEnum;
   BOPAlgo_Options: typeof BOPAlgo_Options;
@@ -34187,6 +35552,7 @@ export type OpenCascadeInstance = {
   NCollection_DataMap_TDF_Label_TDF_Label: typeof NCollection_DataMap_TDF_Label_TDF_Label;
   NCollection_DataMap_TopoDS_Shape_BRepTopAdaptor_Tool_TopTools_ShapeMapHasher: typeof NCollection_DataMap_TopoDS_Shape_BRepTopAdaptor_Tool_TopTools_ShapeMapHasher;
   NCollection_DataMap_TopoDS_Shape_NCollection_List_TopoDS_Shape_TopTools_ShapeMapHasher: typeof NCollection_DataMap_TopoDS_Shape_NCollection_List_TopoDS_Shape_TopTools_ShapeMapHasher;
+  NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher: typeof NCollection_DataMap_TopoDS_Shape_TDF_Label_TopTools_ShapeMapHasher;
   NCollection_DataMap_TopoDS_Shape_TopoDS_Shape_TopTools_ShapeMapHasher: typeof NCollection_DataMap_TopoDS_Shape_TopoDS_Shape_TopTools_ShapeMapHasher;
   NCollection_DataMap_handle_TDF_Attribute_handle_TDF_Attribute: typeof NCollection_DataMap_handle_TDF_Attribute_handle_TDF_Attribute;
   NCollection_DynamicArray_handle_Standard_Transient: typeof NCollection_DynamicArray_handle_Standard_Transient;
