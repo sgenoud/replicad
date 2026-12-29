@@ -27,11 +27,17 @@ function colorFromHex(hex: string): [number, number, number] {
   return [parseSlice(color, 0), parseSlice(color, 1), parseSlice(color, 2)];
 }
 
+// Hex colors are sRGB, while an OpenCascade color holds linear values.
+const toLinear = (channel: number): number => {
+  const c = channel / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
 const wrapColor = (hex: string, alpha = 1): Quantity_ColorRGBA => {
   const oc = getOC();
-  const [r, g, b] = colorFromHex(hex);
+  const [r, g, b] = colorFromHex(hex).map(toLinear);
 
-  return new oc.Quantity_ColorRGBA(r / 255, g / 255, b / 255, alpha);
+  return new oc.Quantity_ColorRGBA(r, g, b, alpha);
 };
 
 export class AssemblyExporter extends WrappingObj<TDocStd_Document> {}
